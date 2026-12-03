@@ -25,8 +25,11 @@ namespace NativeVideo {
  public static class Files {public static string IoPath(string file){throw new NotSupportedException();}public static string HashText(string value){return value;}public static string Under(string root,string file){return Path.Combine(root,file);}public static void CopyFile(string from,string to){throw new NotSupportedException();}public static void Atomic(string file,string value){throw new NotSupportedException();}}
  public static class Commands {public static Task<double> Duration(string value){throw new NotSupportedException();}}
  public static class ProjectAssets {public static bool SingleLineHint(string command,object sentence,object args){return false;}}
- public static class GpuEncoding {public static string NormalizeMode(string mode){return mode;}}
+ public static class GpuEncoding {public static string NormalizeMode(string mode){return mode;} /*VIDEO_CODEC_NORMALIZER*/}
 '@
+$videoCodecNormalizer=@($core -split "`n" | Where-Object {$_.StartsWith('  public static string NormalizeVideoCodec(')})
+if($videoCodecNormalizer.Count -ne 1){throw 'Production video codec normalizer extraction boundary changed'}
+$shim=$shim.Replace('/*VIDEO_CODEC_NORMALIZER*/',$videoCodecNormalizer[0].Trim())
 $temp=Join-Path ([IO.Path]::GetTempPath()) ('webvideo-manual-cuts-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $temp | Out-Null
 try {
