@@ -155,3 +155,50 @@ const env=(patch)=>Object.assign({opened:true,connected:true,videoCodec:'h264',m
   if(!hasControllerParam)assert.ok(!callSite.includes('requestControllers'),'a line whose call() takes '+declaredArity+' arguments must not forward requestControllers to the probe');
 }
 console.log('H.265 lazy probe behaviour checks passed.');
+
+async function verifyReconnect(videoCodec,lateReply){
+  const extract=(startMarker,endMarker)=>{
+    const a=source.indexOf(startMarker),b=source.indexOf(endMarker,a);
+    assert.ok(a>=0&&b>a);
+    return source.slice(a,b+endMarker.length);
+  };
+  const probe=extract('R.useEffect(()=>{const step=hevcProbeStep','},[opened,connection,settings.videoCodec,settings.gpuRawMode]);');
+  const poll=extract('R.useEffect(()=>{if(!connection)return;let live=true,inFlight=false','},[connection]);');
+  const oldConn={},newConn={},requests=[];
+  const flush=()=>new Promise(setImmediate);
+  let timer,shown=null,cleanUp;
+  const box={hevcProbeStep:step,opened:true,connection:oldConn,
+    settings:{videoCodec,gpuRawMode:'recommended'},
+    hevcProbeRef:{current:{key:null,codec:null,error:null,inFlight:false,seq:0}},
+    requestControllers:{current:new Set()},lastConnectionError:{current:''},
+    R:{useEffect(fn){cleanUp=fn();}},
+    setInterval(fn){timer=fn;return 1;},clearInterval(){},
+    setConnection(c){box.connection=c;},setRecommendedHevcCodec(codec){shown=codec;},
+    setMessage(){},applyJobs(){},connectionFailure:error=>error,showError(error){throw error;},
+    WebVideoServiceErrors:{readDiscovery:async()=>newConn},webVideoExportRequest(){},
+    fetch:async()=>({json:async()=>newConn}),
+    call(endpoint,body,conn){
+      if(endpoint==='/api/jobs')return conn===newConn?Promise.resolve([]):Promise.reject(Error('old service offline'));
+      assert.equal(endpoint,'/api/codec-probe');
+      assert.equal(body.videoCodec,'hevc');
+      return new Promise((resolve,reject)=>requests.push({conn,resolve,reject}));
+    }
+  };
+  vm.createContext(box);
+  vm.runInContext(probe,box);
+  if(videoCodec==='hevc'&&!lateReply){requests[0].reject(Error('old probe failed'));await flush();}
+  vm.runInContext(poll,box);
+  timer();await flush();cleanUp();
+  assert.equal(box.connection,newConn,'the real polling effect must reconnect');
+  vm.runInContext(probe,box);
+  if(videoCodec==='h264'){assert.equal(requests.length,0,'H.264 must not probe on reconnect');return;}
+  assert.equal(requests.length,2,'H.265 must probe on the new connection without changing settings');
+  assert.equal(requests[1].conn,newConn);
+  assert.equal(box.hevcProbeRef.current.seq,2,'preserve the probe sequence across reconnects');
+  if(lateReply){requests[0].resolve({codec:'hevc_qsv'});await flush();assert.equal(shown,null,'discard the old connection reply');}
+  requests[1].resolve({codec:'hevc_nvenc'});await flush();
+  assert.equal(shown,'hevc_nvenc','display the recommendation from the new connection');
+}
+await verifyReconnect('hevc',false);
+await verifyReconnect('hevc',true);
+await verifyReconnect('h264',false);
