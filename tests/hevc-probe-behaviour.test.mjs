@@ -88,7 +88,7 @@ const env=(patch)=>Object.assign({opened:true,connected:true,videoCodec:'h264',m
   assert.ok(!source.includes('/api/codec-probe?'),'the probe must not put its parameters in the query string');
   assert.ok(!source.includes("'/api/codec-probe',undefined"),'the probe must not be sent as a bodyless GET');
 
-  const deps=source.match(/\},\[opened,connection,settings\.videoCodec,settings\.gpuRawMode\]\);/);
+  const deps=source.match(/\},\[opened,connection,settings\.videoCodec,hevcProbeMode\]\);/);
   assert.ok(deps,'the probe effect must depend only on inputs, never on its own state');
   assert.ok(!/\},[^\]]*(?<![A-Za-z0-9_$])hevcProbe(?![A-Za-z0-9_$])[^\]]*\]\);/.test(source),'the probe effect must not depend on the hevcProbe state, or it cancels its own request');
 }
@@ -162,13 +162,13 @@ async function verifyReconnect(videoCodec,lateReply){
     assert.ok(a>=0&&b>a);
     return source.slice(a,b+endMarker.length);
   };
-  const probe=extract('R.useEffect(()=>{const step=hevcProbeStep','},[opened,connection,settings.videoCodec,settings.gpuRawMode]);');
+  const probe=extract('R.useEffect(()=>{const step=hevcProbeStep','},[opened,connection,settings.videoCodec,hevcProbeMode]);');
   const poll=extract('R.useEffect(()=>{if(!connection)return;let live=true,inFlight=false','},[connection]);');
   const oldConn={},newConn={},requests=[];
   const flush=()=>new Promise(setImmediate);
   let timer,shown=null,cleanUp;
   const box={hevcProbeStep:step,opened:true,connection:oldConn,
-    settings:{videoCodec,gpuRawMode:'recommended'},
+    settings:{videoCodec,gpuRawMode:'recommended'},hevcProbeMode:'recommended',
     hevcProbeRef:{current:{key:null,codec:null,error:null,inFlight:false,seq:0}},
     requestControllers:{current:new Set()},lastConnectionError:{current:''},
     R:{useEffect(fn){cleanUp=fn();}},
@@ -202,3 +202,59 @@ async function verifyReconnect(videoCodec,lateReply){
 await verifyReconnect('hevc',false);
 await verifyReconnect('hevc',true);
 await verifyReconnect('h264',false);
+
+// Drive the shipped mode expression, field renderer and request effect together.
+{
+  const declaration=source.match(/^ const videoQualityMode=.*;$/m)?.[0];
+  const field=source.match(/^ const pipelineField=.*;$/m)?.[0];
+  const effect=source.match(/R\.useEffect\(\(\)=>\{const step=hevcProbeStep[^\n]+?\},\[opened,connection,settings\.videoCodec,hevcProbeMode\]\);/)?.[0];
+  assert.ok(declaration&&field&&effect,'the panel and probe must share the effective mode');
+  const requests=[],messages=[];
+  let recommendation=null;
+  const box={
+    hevcProbeStep:step,settings:{videoCodec:'hevc',gpuRawMode:'recommended'},opened:true,connection:{},
+    hevcProbeRef:{current:{...idle,seq:0}},requestControllers:{current:new Set()},
+    R:{useEffect(fn){fn();}},h:(type,props)=>({type,...props}),j:(type,props)=>({type,...props}),
+    __CODEX_TOOLTIP__:'tooltip',option:(value,label)=>({value,label}),
+    select:(label,value,onChange)=>({'aria-label':label,value,onChange}),
+    pipelineTip:'',pipelineDescriptions:{},videoCodecFamily:'hevc',field(){},busy:false,
+    setRecommendedHevcCodec(codec){recommendation=codec;},setMessage(fn){messages.push(fn(''));},
+    call(endpoint,body){assert.equal(endpoint,'/api/codec-probe');return new Promise((resolve,reject)=>requests.push({body,resolve,reject}));}
+  };
+  vm.createContext(box);
+  const update=(kind,mode,includeBackground=true)=>{
+    Object.assign(box,{fullExport:kind==='full',compressedVideoExport:kind==='full'||kind==='stage'&&includeBackground});
+    box.settings.gpuRawMode=mode;
+    return vm.runInContext(`(()=>{${declaration}${field}${effect}return compressedVideoExport?pipelineField():null;})()`,box);
+  };
+  const find=(node,label)=>{
+    if(!node||typeof node!=='object')return undefined;
+    if(node['aria-label']===label)return node;
+    return [node.children].flat().map(child=>find(child,label)).find(Boolean);
+  };
+  const flush=()=>new Promise(setImmediate);
+  assert.equal(find(update('full','recommended'),'视频编码').value,'hevc');
+  assert.equal(requests[0].body.mode,'recommended');
+  assert.equal(find(update('full','lossless'),'视频编码'),undefined);
+  assert.equal(requests.length,1,'lossless must not start an HEVC probe');
+  requests[0].resolve({codec:'hevc_qsv'});await flush();
+  assert.equal(recommendation,null,'ignore the pending response after switching to lossless');
+  assert.equal(find(update('full','traditional'),'视频编码'),undefined);
+  assert.equal(requests.length,1,'traditional must not start an HEVC probe');
+  assert.equal(find(update('stage','traditional'),'导出质量').value,'recommended');
+  assert.equal(find(update('stage','traditional'),'视频编码').value,'hevc','preserve the selected codec for an eligible mode');
+  assert.equal(requests.length,2,'stage export with a saved traditional mode must probe once');
+  assert.equal(requests[1].body.mode,'recommended','probe the effective stage mode');
+  assert.equal(update('stage','traditional',false),null);
+  requests[1].reject(Error('late error'));await flush();
+  assert.deepEqual(messages,[],'ignore a late probe error after switching to transparent export');
+  assert.equal(update('audio','quality'),null);
+  assert.equal(update('dialog','quality'),null);
+  assert.equal(requests.length,2,'transparent and audio exports must never probe');
+  update('full','quality');
+  assert.equal(requests.length,3,'returning to a supported mode probes once');
+  assert.equal(requests[2].body.mode,'quality');
+  requests[2].resolve({codec:'hevc_nvenc'});await flush();
+  assert.equal(recommendation,'hevc_nvenc');
+  assert.equal(box.settings.videoCodec,'hevc','unrelated modes must not erase the saved codec preference');
+}
