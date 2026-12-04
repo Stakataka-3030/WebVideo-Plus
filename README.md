@@ -105,6 +105,7 @@ Key 通过 Windows 当前用户 DPAPI 加密，存于适配目录的 `state/kern
 ## 贡献者
 
 <a href="https://github.com/NijiharaTsubasa"><img src="https://avatars.githubusercontent.com/u/7794838?v=4" width="64" height="64" alt="NijiharaTsubasa"></a>
+<a href="https://github.com/Moscenk"><img src="https://avatars.githubusercontent.com/u/155226506?v=4" width="64" height="64" alt="Moscenk"></a>
 
 ## 许可证
 
