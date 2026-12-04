@@ -104,7 +104,9 @@ if($frames.Count -ne 1){throw 'Default H.264 frame count changed'}
 $oldTimes=@($results | Where-Object name -Like 'old-*' | ForEach-Object wallSeconds | Sort-Object)
 $newTimes=@($results | Where-Object name -Like 'new-*' | ForEach-Object wallSeconds | Sort-Object)
 if($newTimes[1]-$oldTimes[1] -gt [Math]::Max(1.0,$oldTimes[1]*0.15)){throw "Default H.264 median slowed down: $($oldTimes[1]) -> $($newTimes[1]) sec"}
+Write-Output "PASS default H.264 median seconds: previous=$($oldTimes[1]) candidate=$($newTimes[1])"
 $results+=Export-Case $PackageRoot 'software-hevc' hevc
+Write-Output 'PASS explicit software HEVC with hvc1 and decoded output check'
 # Enter the actual JobRunner with an unavailable hardware codec so CLI pre-selection
 # cannot silently turn this case into a repeat of the plain software-export test.
 $unavailable=$null
@@ -118,6 +120,14 @@ $name='hardware-fallback';$work=Join-Path $root ($name+'-work')
 New-Item -ItemType Directory -Path $work | Out-Null
 $request=Get-Content -LiteralPath (Join-Path $root 'software-hevc-work/request.json') -Raw | ConvertFrom-Json
 $request.jobDir=$work;$request.output=Join-Path $root ($name+'.mp4');$request.gpuRawCodec=$unavailable
+# A completed job can remove its queue snapshots. The fallback job owns fresh
+# copies of this one-scene fixture, just as a new enqueue would.
+$sceneFile = Join-Path $project 'game/scene/start.txt'
+$request.sourceSnapshot = Join-Path $work 'source-at-queue.txt'
+$request.sceneSnapshotRoot = Join-Path $work 'scene-at-queue'
+Copy-Item -LiteralPath $sceneFile -Destination $request.sourceSnapshot
+New-Item -ItemType Directory -Path $request.sceneSnapshotRoot | Out-Null
+Copy-Item -LiteralPath $sceneFile -Destination (Join-Path $request.sceneSnapshotRoot 'start.txt')
 $requestPath=Join-Path $work 'request.json'
 [IO.File]::WriteAllText($requestPath,($request|ConvertTo-Json -Depth 60),[Text.UTF8Encoding]::new($false))
 $wall=Invoke-Kernel $PackageRoot @('job','--request',('"'+$requestPath+'"')) $name
