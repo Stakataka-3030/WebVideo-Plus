@@ -1,11 +1,11 @@
 # WebVideo+ 使用指南
 
-Terre / WebGAL 4.6.7 开发候选。产品 1.4.0，内部标识 0.8.21，安装器 Win32 版本 1.4.0.0，导出内核 0.6.71。
+Terre / WebGAL 4.6.7 。产品 1.4.1，内部标识 0.8.22，安装器 Win32 版本 1.4.1.0，导出内核 0.6.72。
 
 
 面向 WebGAL Terre 的视觉小说视频制作辅助工具。提供批量编辑、剧情导航、音乐配置、备份/检查、结构化故事导入与视频导出；生成式 AI 组件为可选 Beta，需要自行配置 API Key。
 
-[1.4.0 开发版说明](releases/RELEASE_NOTES_1.4.0.md) · [版本记录](../CHANGELOG.md) · [构建说明](BUILDING.md) · [MPL-2.0](../LICENSE) · [许可范围](../LICENSES.md) · [来源与许可](../NOTICE.md)
+[1.4.1 发行说明](releases/RELEASE_NOTES_1.4.1.md) · [版本记录](../CHANGELOG.md) · [构建说明](BUILDING.md) · [MPL-2.0](../LICENSE) · [许可范围](../LICENSES.md) · [来源与许可](../NOTICE.md)
 
 4.6.6 的最终维护版见[历史版本说明](LEGACY-VERSIONS.md)。
 
