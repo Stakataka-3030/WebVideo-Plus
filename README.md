@@ -14,7 +14,7 @@
 | Terre / WebGAL **4.6.4**、**MyGO 3.2.1** 或 **LoveLive（LL）** | **1.1.20**（0.6.72，4.6.4 稳定维护通道） | [WebVideo+-Setup-1.1.20.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/v1.1.20/WebVideo%2B-Setup-1.1.20.exe) | [v1.1.20](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.1.20) |
 | 官方 Windows x64 **Craft 1.0.0** | **Craft 1.2.6c**（安装器 1.2.6.0c，内核 0.6.72） | [WebVideoCraft-Setup-1.2.6.0c.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/craft-v1.2.6.0c/WebVideoCraft-Setup-1.2.6.0c.exe) | [craft-v1.2.6.0c](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/craft-v1.2.6.0c) |
 
-上列版本已于 **2026-11-18** 发布。请按宿主和引擎选择，不要仅依据 GitHub 全局 Latest；Craft 使用独立的 stable 通道。下载后可用 PowerShell 的 `Get-FileHash -Algorithm SHA256 -LiteralPath <安装器路径>` 核对 GitHub 发行资产的 SHA-256（digest）；兼容范围与完整说明入口见对应发行页。
+请按宿主和引擎选择，不要仅依据 GitHub 全局 Latest；Craft 使用独立的 stable 通道。下载后可用 PowerShell 的 `Get-FileHash -Algorithm SHA256 -LiteralPath <安装器路径>` 核对 GitHub 发行资产的 SHA-256（digest）；兼容范围与完整说明入口见对应发行页。
 
 **LoveLive（LL）适配仅在 Terre 4.6.4 维护线提供。**
 
