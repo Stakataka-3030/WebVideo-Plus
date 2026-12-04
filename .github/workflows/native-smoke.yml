@@ -263,6 +263,18 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Hosted native scene-only tail parity failed: $($engine.name)" }
           }
 
+      - name: Validate production H.264 performance, HEVC output and hardware fallback
+        if: startsWith(github.ref_name, 'verify/hevc-release-')
+        shell: pwsh
+        run: |
+          $payload = Get-Content -LiteralPath '.build/ci-native-tests/scene-tail/package-identity.json' -Raw | ConvertFrom-Json
+          if ($payload.status -ne 'PASS') { throw 'Installer payload identity was not verified' }
+          $package = $payload.packageRoot
+          $lock = Get-Content build/dependencies.lock.json -Raw | ConvertFrom-Json
+          $media = Join-Path $env:RUNNER_TEMP ('webvideo-craft-ci-tools/ffmpeg/ffmpeg-' + $lock.ffmpegTest.version + '-essentials_build/bin')
+          ./tests/hevc-release-native.ps1 -Channel craft -PackageRoot $package -MediaToolDirectory $media -OutputRoot .build/ci-native-tests/hevc-release
+          if ($LASTEXITCODE -ne 0) { throw 'HEVC release acceptance failed' }
+
       - name: Record CI candidate identity and explicit coverage after independent gates
         shell: pwsh
         run: |
