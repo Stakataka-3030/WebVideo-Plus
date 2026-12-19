@@ -1,0 +1,62 @@
+[
+  {
+    "version": "1.1.22",
+    "tag": "v1.1.22",
+    "branch": "maint/terre-4.6.4",
+    "candidate": "verify/terre464-scan-1122",
+    "commit": "922cbc8edb3d93ab5239a247d67fc028232f6770",
+    "base": "8bd826188227888dd9f2ccfe99ebf2631a5923ad",
+    "run": 50505336413,
+    "asset": "WebVideo+-Setup-1.1.22.exe",
+    "notes": "docs/releases/RELEASE_NOTES_1.1.22.md",
+    "marker": "<!-- webvideo-compat: {\"product\":\"terre\",\"webgal\":[\"4.6.4\"]} -->",
+    "title": "WebVideo+ 1.1.22 (Terre 4.6.4)",
+    "steps": [
+      "Verify optional Live2D preflight against referenced assets",
+      "Build the complete product and installer from current source",
+      "Run production settings, persistence and process regressions against the complete build",
+      "Preserve the validated Windows test installer"
+    ],
+    "artifact": "webvideo-windows-test-installer"
+  },
+  {
+    "version": "1.2.7c",
+    "tag": "craft-v1.2.7.0c",
+    "branch": "maint/craft",
+    "candidate": "verify/craft-scan-127",
+    "commit": "97f3053af9290af69cd1753d3977feed413afcfb",
+    "base": "5529facf1e6ec782c26ac376c393219addbbd195",
+    "run": 50505457654,
+    "asset": "WebVideoCraft-Setup-1.2.7.0c.exe",
+    "notes": "craft/RELEASE-1.2.7c.md",
+    "marker": "<!-- webvideo-compat: {\"product\":\"craft\",\"webgal\":[\"4.6.4\",\"4.6.5\",\"4.6.6\"]} -->",
+    "title": "WebVideoCraft 1.2.7c (Craft 1.0.0)",
+    "steps": [
+      "Verify manual action and filter preset deletion",
+      "Verify repeated Live2D asset scans preserve diagnostics",
+      "Verify complete Craft and shared Node regressions",
+      "Build the complete Craft installer and verify its static payload",
+      "Preserve the Craft candidate with build and native coverage only"
+    ],
+    "artifact": "webvideo-craft-windows-test-installer"
+  },
+  {
+    "version": "1.5.1",
+    "tag": "v1.5.1",
+    "branch": "main",
+    "candidate": "verify/terre470-scan-151",
+    "commit": "67f977a6c560e3d194db87e23aa9feb30db81f5b",
+    "base": "8fa9f6110c2bada49eefd9b964905af45a130509",
+    "run": 50505334131,
+    "asset": "WebVideo+-Setup-1.5.1.exe",
+    "notes": "docs/releases/RELEASE_NOTES_1.5.1.md",
+    "marker": "<!-- webvideo-compat: {\"product\":\"terre\",\"webgal\":[\"4.7.0\"]} -->",
+    "title": "WebVideo+ 1.5.1",
+    "steps": [
+      "Verify optional Live2D preflight against referenced assets",
+      "Verify Terre 4.7.0 packaged UI, GPU full and transparent dialogue export",
+      "Preserve the validated Windows test installer"
+    ],
+    "artifact": "webvideo-windows-test-installer"
+  }
+]

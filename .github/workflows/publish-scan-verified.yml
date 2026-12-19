@@ -1,0 +1,21 @@
+name: Publish verified WebVideo+ scan fixes
+on:
+  push:
+    branches: [ops/publish-scan-20261219]
+permissions:
+  actions: read
+  contents: write
+concurrency: publish-webvideo-scan-20261219
+jobs:
+  publish:
+    if: github.repository == 'Stakataka-3030/WebVideo-Plus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact CI and publish standalone installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 release-scan-verified.py
