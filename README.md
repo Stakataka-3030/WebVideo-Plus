@@ -10,9 +10,9 @@
 
 | 使用环境 | 推荐版本（导出内核） | Windows 安装器 | 发行说明与校验 |
 | --- | --- | --- | --- |
-| Terre / WebGAL **4.7.0**（官方 Windows ZIP / Steam 27336414） | **1.5.0**（0.6.74） | [WebVideo+-Setup-1.5.0.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/v1.5.0/WebVideo%2B-Setup-1.5.0.exe) | [v1.5.0](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.5.0) |
-| Terre / WebGAL **4.6.4**、**MyGO 3.2.1** 或 **LoveLive（LL）** | **1.1.21**（0.6.73，4.6.4 稳定维护通道） | [WebVideo+-Setup-1.1.21.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/v1.1.21/WebVideo%2B-Setup-1.1.21.exe) | [v1.1.21](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.1.21) |
-| 官方 Windows x64 **Craft 1.0.0** | **Craft 1.2.6c**（安装器 1.2.6.0c，内核 0.6.72） | [WebVideoCraft-Setup-1.2.6.0c.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/craft-v1.2.6.0c/WebVideoCraft-Setup-1.2.6.0c.exe) | [craft-v1.2.6.0c](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/craft-v1.2.6.0c) |
+| Terre / WebGAL **4.7.0**（官方 Windows ZIP / Steam 27336414） | **1.5.1**（0.6.75） | [WebVideo+-Setup-1.5.1.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/v1.5.1/WebVideo%2B-Setup-1.5.1.exe) | [v1.5.1](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.5.1) |
+| Terre / WebGAL **4.6.4**、**MyGO 3.2.1** 或 **LoveLive（LL）** | **1.1.22**（0.6.75，4.6.4 稳定维护通道） | [WebVideo+-Setup-1.1.22.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/v1.1.22/WebVideo%2B-Setup-1.1.22.exe) | [v1.1.22](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.1.22) |
+| 官方 Windows x64 **Craft 1.0.0** | **Craft 1.2.7c**（安装器 1.2.7.0c，内核 0.6.75） | [WebVideoCraft-Setup-1.2.7.0c.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/craft-v1.2.7.0c/WebVideoCraft-Setup-1.2.7.0c.exe) | [craft-v1.2.7.0c](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/craft-v1.2.7.0c) |
 
 请按宿主和引擎选择，不要仅依据 GitHub 全局 Latest；Craft 使用独立的 stable 通道。下载后可用 PowerShell 的 `Get-FileHash -Algorithm SHA256 -LiteralPath <安装器路径>` 核对 GitHub 发行资产的 SHA-256（digest）；兼容范围与完整说明入口见对应发行页。
 
@@ -26,7 +26,7 @@
 
 ### Terre / MyGO
 
-1.5.0 适配 Terre 4.7.0 的官方 Windows ZIP 与新版对话框；默认仍为 H.264，可选 H.265 / HEVC。Steam 仅接入已核对前端指纹的 27336414 构建，不把其他构建视为兼容。
+1.5.1 修复同一 Live2D 模型重复引用时的资源扫描；Terre 4.7.0 兼容范围不变。
 
 1. 保存工程并关闭 Terre，确认当前 Terre / WebGAL 版本及所用引擎。
 2. 按上表或历史版本说明下载对应的 `WebVideo+-Setup-*.exe`，运行并选择 Terre 安装目录。
@@ -101,12 +101,12 @@ Terre 的工作缓存默认位于成片目录下的 `.webvideo-cache`；Craft �
 
 ## 文档与开发
 
-- Terre 使用指南：[1.1.21](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.1.21/docs/USER_GUIDE.md) / [1.5.0](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.5.0/docs/USER_GUIDE.md) / [1.3.13](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.3.13/docs/USER_GUIDE.md)，含详细功能、数据目录、AI 配置及[手动切点说明](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.5.0/docs/USER_GUIDE.md#按语句指定导出切点)
+- Terre 使用指南：[1.1.22](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.1.22/docs/USER_GUIDE.md) / [1.5.1](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.5.1/docs/USER_GUIDE.md) / [1.3.13](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.3.13/docs/USER_GUIDE.md)，含详细功能、数据目录、AI 配置及[手动切点说明](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.5.1/docs/USER_GUIDE.md#按语句指定导出切点)
 - Craft：[安装与管理](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.6.0c/craft/README.md)、[功能范围](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.6.0c/craft/FEATURE-COVERAGE.md)、[导出说明](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.6.0c/craft/EXPORT-PARITY.md)和[本版说明与验证范围](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/craft-v1.2.6.0c)
-- 构建与发布：Terre [1.1.21](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.1.21/docs/BUILDING.md) / [1.5.0](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.5.0/docs/BUILDING.md) / [1.3.13](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.3.13/docs/BUILDING.md)；Craft 见其安装与管理文档中的构建章节
-- 当前主线的 [1.5.0 发行说明](docs/releases/RELEASE_NOTES_1.5.0.md)、[历史发行说明索引](docs/releases/README.md)、[变更记录](CHANGELOG.md)与[仓库结构](docs/REPOSITORY.md)
+- 构建与发布：Terre [1.1.22](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.1.22/docs/BUILDING.md) / [1.5.1](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.5.1/docs/BUILDING.md) / [1.3.13](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.3.13/docs/BUILDING.md)；Craft 见其安装与管理文档中的构建章节
+- 当前主线的 [1.5.1 发行说明](docs/releases/RELEASE_NOTES_1.5.1.md)、[历史发行说明索引](docs/releases/README.md)、[变更记录](CHANGELOG.md)与[仓库结构](docs/REPOSITORY.md)
 
-当前 `main` 的开发基线是 **1.5.0**（内部标识 **0.8.23**、安装器 Win32 版本 **1.5.0.0**、导出内核 **0.6.74**），以 [`version.json`](version.json) 为准。版本标签中的文档保留部分开发、候选和历史测试记录；是否正式发布、当前更新策略及验证边界请以上表的发行页为准。
+当前 `main` 的开发基线是 **1.5.1**（内部标识 **0.8.24**、安装器 Win32 版本 **1.5.1.0**、导出内核 **0.6.75**），以 [`version.json`](version.json) 为准。版本标签中的文档保留部分开发、候选和历史测试记录；是否正式发布、当前更新策略及验证边界请以上表的发行页为准。
 
 从源码构建不需要先下载旧版安装器；第三方输入按官方来源及 SHA-256 锁定，支持缓存和离线重新准备。Terre 的常用构建入口是 `prepare-build.ps1`、`build.ps1`、`build-product.ps1`，Craft 另用 `craft/build-craft-package.ps1`。请先检出对应发布标签，再按该标签的构建说明操作；根 `version.json` 与 Craft 的 `craft/version.json` 分别记录相应版本。
 

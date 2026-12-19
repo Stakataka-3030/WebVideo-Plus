@@ -44,3 +44,11 @@ test('build entrypoints resolve relocated helpers and fixed inputs',()=>{
  assert.ok(read('build-product.ps1').includes('scripts/build-timeline.mjs'));
  assert.ok(read('scripts/build-feature-assets.mjs').includes("fs.cpSync(path.join(root,'docs'),path.join(pkg,'docs'),{recursive:true})"));
 });
+
+test('active installation step points to this product release',()=>{
+ const {productVersion}=JSON.parse(read('version.json'));
+ const instructions=read('docs/USER_GUIDE.md').split(/^## 安装与模块管理\s*$/m)[1];
+ assert.ok(instructions,'missing installation section');
+ const step=instructions.match(/^1\.[^\n]*/m)?.[0]??'';
+ assert.ok(step.includes(`https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v${productVersion})`),step);
+});
