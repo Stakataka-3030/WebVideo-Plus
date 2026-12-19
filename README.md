@@ -102,7 +102,7 @@ Terre 的工作缓存默认位于成片目录下的 `.webvideo-cache`；Craft �
 ## 文档与开发
 
 - Terre 使用指南：[1.1.22](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.1.22/docs/USER_GUIDE.md) / [1.5.1](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.5.1/docs/USER_GUIDE.md) / [1.3.13](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.3.13/docs/USER_GUIDE.md)，含详细功能、数据目录、AI 配置及[手动切点说明](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.5.1/docs/USER_GUIDE.md#按语句指定导出切点)
-- Craft：[安装与管理](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.6.0c/craft/README.md)、[功能范围](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.6.0c/craft/FEATURE-COVERAGE.md)、[导出说明](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.6.0c/craft/EXPORT-PARITY.md)和[本版说明与验证范围](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/craft-v1.2.6.0c)
+- Craft：[安装与管理](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.7.0c/craft/README.md)、[功能范围](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.7.0c/craft/FEATURE-COVERAGE.md)、[导出说明](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.7.0c/craft/EXPORT-PARITY.md)和[本版说明与验证范围](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/craft-v1.2.7.0c)
 - 构建与发布：Terre [1.1.22](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.1.22/docs/BUILDING.md) / [1.5.1](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.5.1/docs/BUILDING.md) / [1.3.13](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.3.13/docs/BUILDING.md)；Craft 见其安装与管理文档中的构建章节
 - 当前主线的 [1.5.1 发行说明](docs/releases/RELEASE_NOTES_1.5.1.md)、[历史发行说明索引](docs/releases/README.md)、[变更记录](CHANGELOG.md)与[仓库结构](docs/REPOSITORY.md)
 
