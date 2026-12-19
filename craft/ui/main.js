@@ -871,7 +871,8 @@
       bgName = input("背景滤镜名称"),
       figureName = input("立绘滤镜名称");
     const grid = element("div", null, { className: "wvc-grid" });
-    filter.append(grid);
+    const savedFilters = element("details", null, { hidden: true });
+    filter.append(grid, savedFilters);
     function filterValue(choice, editor) {
       if (choice.el.value === "none") return [];
       if (choice.el.value === "manual") return F.extractEffects(editor.el.value, requireCurrent().runtimeCapabilities);
@@ -900,20 +901,41 @@
         background: filterValue(bgChoice, bg), figure: filterValue(figureChoice, figure),
       }));
     }, "commit"));
+    function savedLibrary(details, saved, kind, route, accept) {
+      details.hidden = !saved.length;
+      details.replaceChildren(element("summary", "手动保存的" + kind + " · " + saved.length));
+      for (const item of saved) {
+        if (!item.id) continue;
+        const remove = button("删除" + kind + " " + item.name, async () => {
+          if (!root.confirm("从库中删除“" + item.name + "”？已应用到剧本的内容不会改变。")) return;
+          const value = await bridge.service(route, { id: item.id });
+          if (closed) return;
+          accept(value, true);
+          invalidatePlan();
+          notify("已从库中删除“" + item.name + "”。");
+        }, "service");
+        const row = element("p", null);
+        row.append(remove);
+        details.append(row);
+      }
+    }
     async function loadFilters() {
-      const value = await bridge.service("/api/filters");
+      acceptFilters(await bridge.service("/api/filters"));
+    }
+    function acceptFilters(value, deleted = false) {
       if (closed) return;
+      savedLibrary(savedFilters, value.saved || [], "滤镜", "/api/filters/delete", acceptFilters);
       root.WebVideoFilterLibrary?.accept(value);
       filterLibrary = [...(value.presets || []), ...(value.saved || [])].map((entry, index) => ({ ...entry, id: String(entry.id ?? index) }));
       for (const [picker, type] of [[bgChoice, "background"], [figureChoice, "figure"]]) {
-        const previous = picker.el.value;
+        const previous = deleted && picker.el.value !== "manual" ? "none" : picker.el.value;
         picker.el.replaceChildren(element("option", "不添加", { value: "none" }), element("option", "手动输入", { value: "manual" }));
         filterLibrary.forEach((p, i) => {
           if (!p.appliesTo || p.appliesTo === "both" || p.appliesTo === type) picker.el.append(element("option", p.name, { value: String(i) }));
         });
         picker.el.value = [...picker.el.children].some(option => option.value === previous) ? previous : "none";
       }
-      const previousExisting = existingFilter.el.value, previousReplacement = replacementFilter.el.value;
+      const previousExisting = deleted ? "" : existingFilter.el.value, previousReplacement = deleted ? "" : replacementFilter.el.value;
       existingFilter.el.replaceChildren(element("option", "最大匹配（默认）", { value: "" }));
       replacementFilter.el.replaceChildren(element("option", "请选择替换滤镜", { value: "" }));
       filterLibrary.forEach((p, i) => {
@@ -965,9 +987,14 @@
       code = area("预设代码"),
       presetName = input("预设名称"),
       target = input("单目标绑定角色名 / ID（多目标留空）");
+    const savedPresets = element("details", null, { hidden: true });
     async function loadPresets() {
-      const value = await bridge.service("/api/preset-effects");
+      acceptPresets(await bridge.service("/api/preset-effects"));
+    }
+    function acceptPresets(value, deleted = false) {
       if (closed) return;
+      savedLibrary(savedPresets, value.saved || [], "预设", "/api/preset-effects/delete", acceptPresets);
+      if (deleted && presetSelect.el.value !== "manual") presetSelect.el.value = "";
       presetLibrary = [
         ...(value.presets || []),
         ...(value.saved || []).map((p) => ({ ...p, category: "手动添加" })),
@@ -1052,6 +1079,7 @@
         "service",
       );
     actions(preset, presetSave);
+    preset.append(savedPresets);
     code.box.hidden = presetName.box.hidden = presetSave.hidden = true;
     for (const control of [code.el, presetName.el, target.el]) control.addEventListener("input", invalidatePlan);
     preset.append(

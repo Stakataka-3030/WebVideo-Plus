@@ -10,6 +10,7 @@ function fixture(extra = {}) {
   const c = vm.createContext({
     document,
     console,
+    confirm: () => true,
     URL,
     crypto: webcrypto,
     setTimeout,
@@ -479,4 +480,39 @@ test('official install capability follows verified backend status and stays clos
  await f.find('检查官方更新恢复状态').click();assert.equal(f.find('协调安装已下载更新').disabled,false);
  await f.find('协调安装已下载更新').click();assert.equal(installs,1);
  f.c.WebVideoCraftUpdates.status=async()=>({});await f.find('检查官方更新恢复状态').click();assert.equal(f.find('协调安装已下载更新').disabled,true);f.ui.dispose();
+});
+
+test('deleting a saved filter or preset by ID preserves the same-name factory entry and script',async()=>{
+ const calls=[];
+ const defaults={
+  filters:{id:'builtin',name:'同名滤镜',effects:[{alpha:0.5}]},
+  'preset-effects':{id:'builtin',name:'同名预设',code:'setTransform:{"alpha":0.5};'},
+ };
+ const custom={
+  filters:{id:'filter-custom',name:'同名滤镜',effects:[{alpha:0.8}]},
+  'preset-effects':{id:'preset-custom',name:'同名预设',code:'setTransform:{"alpha":0.8};'},
+ };
+ const f=fixture({service:async(path,body)=>{
+  const match=path.match(/^\/api\/(filters|preset-effects)(\/delete)?$/);
+  if(!match)return {};
+  const [,kind,deletePath]=match;
+  if(deletePath){calls.push([path,body.id]);assert.equal(body.id,custom[kind].id);delete custom[kind];}
+  return {presets:[defaults[kind]],saved:custom[kind]?[custom[kind]]:[]};
+ }});
+ const source=f.snapshot.source;
+ await f.ui.open('filter');
+ const bg=field(f,'背景滤镜');
+ bg.value='1';await bg.emit('change');
+ await f.find('删除滤镜 同名滤镜').click();
+ assert.equal(bg.value,'none');
+ assert.equal(bg.children.filter(child=>child.textContent==='同名滤镜').length,1);
+ assert.equal(f.find('删除滤镜 同名滤镜'),undefined);
+ await f.ui.open('presets');
+ const choice=field(f,'分类 / 搜索结果');
+ choice.value='1';await choice.emit('change');
+ await f.find('删除预设 同名预设').click();
+ assert.equal(field(f,'预设代码').value,defaults['preset-effects'].code);
+ assert.equal(f.find('删除预设 同名预设'),undefined);
+ assert.deepEqual(calls,[['/api/filters/delete','filter-custom'],['/api/preset-effects/delete','preset-custom']]);
+ assert.equal(f.snapshot.source,source);
 });

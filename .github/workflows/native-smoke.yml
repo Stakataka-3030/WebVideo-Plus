@@ -43,6 +43,12 @@ jobs:
           if (-not $parent) { throw 'Parent process is missing from the Windows process provider' }
           Write-Output ("Windows process provider ready in {0} ms; current={1}, parent={2}" -f $watch.ElapsedMilliseconds, $current.ProcessId, $parent.ProcessId)
 
+      - name: Verify manual action and filter preset deletion
+        shell: pwsh
+        run: |
+          pwsh -NoLogo -NoProfile -File ./tests/manual-library-delete.portable.ps1
+          if ($LASTEXITCODE -ne 0) { throw "Custom library deletion checks failed" }
+
       - name: Verify complete Craft and shared Node regressions
         shell: pwsh
         run: |
@@ -66,6 +72,10 @@ jobs:
           .\prepare-build.ps1 -Offline
           node scripts/verify-build-inputs.mjs
           if ($LASTEXITCODE -ne 0) { throw "Prepared input verification failed" }
+
+      - name: Verify repeated Live2D asset scans preserve diagnostics
+        shell: pwsh
+        run: .\tests\font-render-preflight.portable.ps1
 
       - name: Verify requested-expression and automatic-save contracts on exact engines
         shell: pwsh

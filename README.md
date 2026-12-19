@@ -1,15 +1,15 @@
 # WebVideo+
 
-当前版本 Craft 1.2.6c，安装器 1.2.6.0c，导出内核 0.6.72。见[发行说明](craft/RELEASE-1.2.6c.md)。
+当前版本 Craft 1.2.7c，安装器 1.2.7.0c，导出内核 0.6.75。见[发行说明](craft/RELEASE-1.2.7c.md)。
 
-正式安装器：[WebVideoCraft-Setup-1.2.6.0c.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/craft-v1.2.6.0c/WebVideoCraft-Setup-1.2.6.0c.exe)。
+正式安装器：[WebVideoCraft-Setup-1.2.7.0c.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/craft-v1.2.7.0c/WebVideoCraft-Setup-1.2.7.0c.exe)。
 
 
 面向 **WebGAL Craft** 的视觉小说视频制作辅助工具。提供批量编辑、剧情导航、音乐配置、备份/检查、结构化故事导入与视频导出；生成式 AI 为实验性功能，需要自行配置 API Key。
 
-[1.2.6c 更新说明](craft/RELEASE-1.2.6c.md) · [正式版适配](craft/ADAPTATION-1.0.0.md) · [Craft 安装与功能](craft/README.md) · [版本记录](CHANGELOG.md) · [构建说明](BUILDING.md) · [MPL-2.0](LICENSE) · [许可范围](LICENSES.md) · [来源与许可](NOTICE.md)
+[1.2.7c 更新说明](craft/RELEASE-1.2.7c.md) · [正式版适配](craft/ADAPTATION-1.0.0.md) · [Craft 安装与功能](craft/README.md) · [版本记录](CHANGELOG.md) · [构建说明](BUILDING.md) · [MPL-2.0](LICENSE) · [许可范围](LICENSES.md) · [来源与许可](NOTICE.md)
 
-1.2.6c 新增可选 H.265 / HEVC，默认 H.264 不变。
+1.2.7c 修复同一 Live2D 模型重复引用时的资源扫描，并支持删除自定义预设动作和滤镜。
 
 支持精确匹配的官方 Windows x64 **Craft 1.0.0 正式版**，工程引擎支持官方 WebGAL **4.6.4 / 4.6.5 / 4.6.6** 和 **MyGO 3.2.1**；自定义同版本包与未来版本需单独适配。Terre 安装请按[项目首页](https://github.com/Stakataka-3030/WebVideo-Plus#下载与版本选择)选择维护通道。
 

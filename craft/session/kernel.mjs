@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {spawnService,ownsService,terminateService} from './process.mjs';
 const GET=new Set(['/api/config','/api/jobs','/api/ai/config','/api/character-map','/api/anogo-actions','/api/filters','/api/preset-effects']);
-const POST=new Set(['/api/jobs','/api/timing','/api/music/duration','/api/ai/save','/api/ai/remove','/api/ai/novel/start','/api/ai/novel/status','/api/ai/novel/cancel','/api/character-map','/api/anogo-actions','/api/filters/save','/api/preset-effects/save','/api/settings','/api/dialog/folder','/api/dialog/subtitle','/api/subtitles/start','/api/subtitles/status','/api/subtitles/cancel']);
+const POST=new Set(['/api/jobs','/api/timing','/api/music/duration','/api/ai/save','/api/ai/remove','/api/ai/novel/start','/api/ai/novel/status','/api/ai/novel/cancel','/api/character-map','/api/anogo-actions','/api/filters/save','/api/filters/delete','/api/preset-effects/save','/api/preset-effects/delete','/api/settings','/api/dialog/folder','/api/dialog/subtitle','/api/subtitles/start','/api/subtitles/status','/api/subtitles/cancel']);
 // QueueService/JobRunner use completed/failed/canceled; AiNovelTasks uses
 // complete/failed/cancelled. Subtitle routes are only defensively allowlisted
 // here; this C# source has no standalone subtitle lifecycle handler. Unknown contracts cannot prove update safety.

@@ -1,8 +1,6 @@
 # WebVideo+ 使用指南
 
-Craft 1.2.6c，安装器 1.2.6.0c，导出内核 0.6.72。
-
-当前版本：Craft 1.2.4c，安装器 1.2.4.0c，Win32 1.2.4.0，内核 0.6.70；共享产品基线 1.3.10。
+Craft 1.2.7c，安装器 1.2.7.0c，导出内核 0.6.75。
 
 以下发布说明及验收记录仅为此前基线。
 
@@ -10,7 +8,7 @@ Craft 1.2.6c，安装器 1.2.6.0c，导出内核 0.6.72。
 
 面向 WebGAL Terre 的视觉小说视频制作辅助工具。提供批量编辑、剧情导航、音乐配置、备份/检查、结构化故事导入与视频导出；生成式 AI 组件为可选 Beta，需要自行配置 API Key。
 
-[当前更新说明](../craft/RELEASE-1.2.4c.md) · [版本记录](../CHANGELOG.md) · [构建说明](BUILDING.md) · [MPL-2.0](../LICENSE) · [许可范围](../LICENSES.md) · [来源与许可](../NOTICE.md)
+[当前更新说明](../craft/RELEASE-1.2.7c.md) · [版本记录](../CHANGELOG.md) · [构建说明](BUILDING.md) · [MPL-2.0](../LICENSE) · [许可范围](../LICENSES.md) · [来源与许可](../NOTICE.md)
 
 **以下 Terre 说明保留自 1.1.4（内部开发标识 0.8.8；安装器 Win32 版本 1.1.4.0，导出内核 0.6.48），不代表本分支当前源码版本。** Craft 1.2.3c 已发布，发布前验收记录见[发行说明](../craft/RELEASE-1.2.3c.md)，不使用全仓库 Latest。
 
@@ -90,7 +88,7 @@ Key 通过 Windows 当前用户 DPAPI 加密，存于所选 **WebVideo+ 数据�
 
 ## 安装与模块管理
 
-1. 从 [GitHub Releases](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/craft-v1.2.2.0c) 下载最新的 `WebVideo+-Setup-*.exe`。
+1. 从 [GitHub Releases](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/craft-v1.2.7.0c) 下载 `WebVideoCraft-Setup-1.2.7.0c.exe`。
 2. 运行安装器并选择已有 **Terre 4.6.4** 安装目录。
 3. 默认安装常用模块；在高级选项中可单独增删功能，并可选择 WebVideo+ 数据目录、导出工作缓存、安装缓存以及是否保留长期 Terre 恢复备份。灰选项目表示其他已选模块所需依赖。
 4. 完成后照常启动 Terre。

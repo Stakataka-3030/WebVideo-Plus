@@ -70,6 +70,32 @@ public static class FontPreflightChecks {
    var plugin=File.ReadAllText(pluginPath);
    Assert(plugin.Contains("if(!window.Live2D)throw")&&plugin.Contains("if(!window.Live2DCubismCore)throw"),"Pinned combined plugin no longer requires both SDK globals; review scanner contract");
    Check("plain dialogue needs no SDK","Narrator:hello;",false);
+   const string repeat="changeFigure:repeat.model3.json -id=hero;\nchangeFigure:repeat.model3.json -id=hero -motion=go;";
+   Action fixture=()=>{Put("game/figure/repeat.model3.json","{\"FileReferences\":{\"Moc\":\"repeat.moc3\",\"Textures\":[\"texture.png\"]}}");Put("game/figure/repeat.moc3","synthetic model");};
+   Check("clean repeated model traverses the closure once",repeat,true,()=>{fixture();Put("game/figure/texture.png","synthetic texture");},available:Both,verify:(assets,report)=>{
+    IssueKinds(report);Assert(J.N(report,"checkedFiles")==3,"Model closure file count changed");
+    var visited=(HashSet<string>)typeof(ProjectAssets).GetField("visits",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(assets);
+    Assert(visited.Count==3,"Repeated model re-traversed its clean dependencies: "+visited.Count);
+   });
+   string aggregateRepeat=string.Join("\n",Enumerable.Range(0,12).Select(i=>"changeFigure:loop.jsonl -id=hero -motion=m"+i+";"));
+   Check("clean repeated aggregate scans 1000 shared dependencies once",aggregateRepeat,true,()=>{
+    Put("game/figure/loop.jsonl","{\"path\":\"repeat.model3.json\"}\n{\"path\":\"other.model3.json\"}");
+    string[] textures=Enumerable.Range(0,1000).Select(i=>"tex-"+i+".png").ToArray();
+    foreach(string path in textures)Put("game/figure/"+path,"synthetic texture");
+    string model=J.Text(J.O("FileReferences",J.O("Textures",textures)));
+    Put("game/figure/repeat.model3.json",model);Put("game/figure/other.model3.json",model);
+   },mygo:true,available:Both,verify:(assets,report)=>{
+    IssueKinds(report);Assert(J.N(report,"checkedFiles")==1003,"Aggregate file count changed");
+    var visited=(HashSet<string>)typeof(ProjectAssets).GetField("visits",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(assets);
+    Assert(visited.Count==1003,"Repeated aggregate walked dependencies per line: "+visited.Count);
+   });
+   Check("missing repeated model dependency retains each repair line",repeat,true,fixture,true,available:Both,verify:(assets,report)=>{
+    IssueKinds(report,"missing");
+    var issue=J.A(J.Get(report,"issues")).Single();
+    Assert(J.A(J.Get(issue,"lines")).Select(x=>Convert.ToInt32(x)).SequenceEqual(new[]{1,2}),"Missing dependency did not report both reference lines");
+    Assert(J.A(J.Get(report,"actions")).Count==2,"Missing dependency did not retain both repair actions");
+   });
+
    Check("static image needs no SDK","changeFigure:hero.png;",false,()=>Put("game/figure/hero.png","synthetic image"));
    Check("missing static image still blocks","changeFigure:missing.png;",false,null,true);
    Check("remote static image does not imply Live2D","changeFigure:https://example.invalid/hero.png;",false);

@@ -10,5 +10,11 @@ namespace NativeVideo {
   object[] Presets(){using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("filter-presets.factory.json")){if(stream==null)return new object[0];using(var reader=new StreamReader(stream)){var doc=J.Parse(reader.ReadToEnd());return J.A(J.Get(doc,"filters")).ToArray();}}}
   public object List(){lock(gate){return J.O("presets",Presets(),"saved",Saved());}}
   public object Save(object request){lock(gate){var effects=Effects(J.Get(request,"effects"));var name=J.S(request,"name").Trim();if(name.Length==0||name.Length>8192)throw new ArgumentException("滤镜名称为空或过长。");var saved=Saved().ToList();string signature=J.Text(effects);var existing=saved.FirstOrDefault(item=>J.S(item,"name")==name&&J.Text(J.Get(item,"effects"))==signature);if(existing!=null)return J.O("filter",existing,"presets",Presets(),"saved",saved);if(saved.Count>=2000)throw new IOException("保存的滤镜已达到 2000 条。");var entry=J.O("id",Guid.NewGuid().ToString(),"name",name,"effects",effects,"createdAt",DateTime.UtcNow.ToString("o"));saved.Add(entry);Directory.CreateDirectory(Path.GetDirectoryName(file));J.Write(file,J.O("schemaVersion",1,"filters",saved));return J.O("filter",entry,"presets",Presets(),"saved",saved);}}
+  public object Delete(object request){lock(gate){
+   Guid id;if(!Guid.TryParseExact(J.S(request,"id"),"D",out id))throw new ArgumentException("没有可删除的手动滤镜。");
+   var saved=Saved();var remaining=saved.Where(item=>!String.Equals(J.S(item,"id"),id.ToString("D"),StringComparison.OrdinalIgnoreCase)).ToArray();
+   if(remaining.Length!=saved.Length)J.Write(file,J.O("schemaVersion",1,"filters",remaining));
+   return J.O("presets",Presets(),"saved",remaining);
+  }}
  }
 }
