@@ -15,10 +15,10 @@ assert.equal(manifest.version,versions.productVersion);
 assert.equal(manifest.kernelVersion,versions.kernelVersion);
 assert.equal(product.version,manifest.version);
 assert.equal(product.kernelVersion,manifest.kernelVersion);
-assert.deepEqual(product.supportedTerreVersions,['4.6.4','4.6.5','4.6.6','4.6.7','4.7.0'],'All supported Terre host profiles must be packaged');
+assert.deepEqual(product.supportedTerreVersions,['4.6.4','4.6.5','4.6.6','4.6.7','4.7.0','4.7.1'],'All supported Terre host profiles must be packaged');
 assert.deepEqual(Object.keys(product.hostProfiles),[...product.supportedTerreVersions,'4.6.7-zip']);
 for(const name of ['shared-assets-patches.json','project-resources-patches.json'])
- assert.ok(fs.existsSync(path.join(pkg,'hosts/4.7.0/product-ui',name)),'Terre 4.7.0 host-specific patch must be packaged: '+name);
+ for(const version of ['4.7.0','4.7.1']) assert.ok(fs.existsSync(path.join(pkg,'hosts/'+version+'/product-ui',name)), 'Terre '+version+' host-specific patch must be packaged: '+name);
 
 for(const version of Object.keys(product.hostProfiles)){
  const baseline=JSON.parse(fs.readFileSync(path.join(root,version==='4.6.4'?'baseline/local-baseline.json':'baseline/terre-'+version+'.json'),'utf8'));

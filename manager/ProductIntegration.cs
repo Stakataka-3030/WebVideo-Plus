@@ -8,6 +8,7 @@ namespace NativeVideo {
    {"4.6.7","831744cc246a035397ee8e9b1ef531ee68974048afdbfcaa3b0f0991d2ffed71"},
    {"4.6.7-zip","adb3480aaaef9f320ac58118d64d4fb49368807c58ee9a4c57ec4c263b3bce35"},
    {"4.7.0","ae7fd725f3d5268cbe376e4008079900d0240a39a6d694fa41ecd0c18ab37aeb"},
+   {"4.7.1","04f6340c7e392d2f6e5dc2479bcf9c2ac3b876632e282acf699f639b5f4587a3"},
    {"4.7.0-steam","39591ba6f8ea514e596d59bc61044736dd632620b080c885ce9475ea30497cfb"}
   };
   static string HostProfile(string source){string profile=TerreHostCompatibility.Inspect(source,TerreBaselines).Profile;return profile=="4.7.0-steam"?"4.7.0":profile;}
@@ -27,7 +28,7 @@ namespace NativeVideo {
   public static string Patch(string source,string[] modules,object updateContext=null){
    if(source.Contains("function CodexVideoExport()")||source.Contains("const WebVideoPlus ="))throw new IOException("检测到未匹配记录的挂载，请先恢复 Terre 原版入口");
    string profile=HostProfile(source);
-   bool v470=profile=="4.7.0";
+   bool v470=profile=="4.7.0"||profile=="4.7.1";
    source=TerreHostCompatibility.SingleLineReturn(source);
    string prefix="globalThis.WebVideoHostProfile="+J.Text(J.O("terreVersion",profile=="4.6.7-zip"?"4.6.7":profile,"supportsFigureDiff",profile!="4.6.4","transformFrom",profile!="4.6.4","animationV2",v470||profile=="4.6.6"||profile.StartsWith("4.6.7",StringComparison.Ordinal)))+";\n",marker="return jsxRuntimeExports.jsxs(TopbarTab,{children:[";int begin=source.IndexOf("function AddSentenceTab(){"),at=begin<0?-1:source.IndexOf(marker,begin);if(at<0||at-begin>16000)throw new IOException("Terre 工具栏结构不匹配");
    foreach(var patch in J.A(J.Read(HostAsset(profile,"product-ui/menu-patches.json"))))source=Once(source,J.S(patch,"find"),J.S(patch,"replace"));
@@ -359,7 +360,7 @@ namespace NativeVideo {
     byte[] originalEntry=ResolveOriginalIndex(terre,index,manifest,sourceState,mounted,force);string html=Files.Utf8.GetString(originalEntry),source=null,bundleName=Path.GetFileName(J.S(manifest,"originalBundle"));if(bundleName=="")bundleName=Path.GetFileName(J.S(J.TryRead(RecoveryMeta(sourceState)),"originalBundle"));string recoveryBundle="";if(bundleName!=""&&!File.Exists(Path.Combine(assets,bundleName))){var recoveryMeta=J.TryRead(RecoveryMeta(sourceState));string candidate=Path.Combine(RecoveryDir(sourceState),"original-bundle.js");if(File.Exists(candidate)&&J.S(recoveryMeta,"originalBundleHash")!=""&&Files.Hash(candidate)==J.S(recoveryMeta,"originalBundleHash"))recoveryBundle=candidate;}
     if(modules.Length>0){
      if(recoveryBundle!=""){source=File.ReadAllText(recoveryBundle);}else if(!TryCleanBundle(terre,html,bundleName,force,out source,out bundleName)){if(!force)throw ForceRequired("无法从记录的 Terre 原版入口找到可安装的前端文件。");throw new IOException("强制修复仍无法识别 Terre 原版前端文件，未更改安装。");}
-     string sourceHash=Files.HashText(source);bool exactBaseline=TerreBaselines.ContainsValue(sourceHash);if(!exactBaseline)Console.WriteLine("前端哈希与已知 Terre 4.6.4–4.7.0 基线不同；正在使用结构锚点兼容性校验。");try{source=Patch(source,modules,UpdateContext(terre));}catch(IOException e){if(!exactBaseline&&!force)throw new IOException("前端结构接入位置不匹配，安装未更改："+e.Message);throw;}
+     string sourceHash=Files.HashText(source);bool exactBaseline=TerreBaselines.ContainsValue(sourceHash);if(!exactBaseline)Console.WriteLine("前端哈希与已知 Terre 4.6.4–4.7.1 基线不同；正在使用结构锚点兼容性校验。");try{source=Patch(source,modules,UpdateContext(terre));}catch(IOException e){if(!exactBaseline&&!force)throw new IOException("前端结构接入位置不匹配，安装未更改："+e.Message);throw;}
     }else if(string.IsNullOrWhiteSpace(bundleName)){string ignored;if(!TryCleanBundle(terre,html,"",true,out ignored,out bundleName))bundleName="";}
     string exeName=J.S(product,"exeName",J.S(life,"exeName",""));if(exeName==""){foreach(var name in new[]{"WebGAL_Terre.exe","WebGAL Terre.exe"})if(File.Exists(Path.Combine(terre,name))){exeName=name;break;}if(exeName==""){var matches=Directory.GetFiles(terre,"*.exe").Where(f=>Regex.Replace(Path.GetFileNameWithoutExtension(f),@"[\s_-]+","").Equals("WebGALTerre",StringComparison.OrdinalIgnoreCase)).ToArray();if(matches.Length==1)exeName=Path.GetFileName(matches[0]);}if(exeName=="")throw new IOException("未找到 Terre 主程序（支持 WebGAL_Terre.exe / WebGAL Terre.exe）");}
     string exe=Files.Under(terre,exeName),originalName=J.S(life,"originalName",Path.GetFileNameWithoutExtension(exeName)+".video-original.exe"),original=Files.Under(terre,originalName),recordedOriginalHash=J.S(life,"originalHash"),recordedWrapperHash=J.S(life,"wrapperHash");

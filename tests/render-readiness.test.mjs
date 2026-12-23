@@ -63,14 +63,14 @@ for(const iterations of [1,Infinity])test('CSS '+iterations+' animation is sampl
  const context={Element,__gpuDomState:state,document:{getAnimations:()=>[animation],querySelectorAll:()=>[]},getComputedStyle:()=>({position:'absolute',display:'block',visibility:'visible',opacity:'1'})};vm.createContext(context);vm.runInContext(source.slice(source.indexOf('globalThis.__gpuDomAnimationProperties='),source.indexOf('\nglobalThis.__gpuDomPrepareTextAtlas=')),context);
  assert.equal(context.__gpuDomCapturePlan().needed,true);context.__gpuDomCommitAnimations('base');assert.equal(context.__gpuDomCapturePlan().needed,false);animation.currentTime=250;assert.equal(context.__gpuDomCapturePlan().needed,true);assert.equal(state.stats.ignoredInfiniteAnimations,0);
 });
-test('4.7 matches only SDK text tokens, rejects stale copy, and keeps the capture scope',()=>{
+for(const version of ['4.7.0','4.7.1']) test(version+' matches only SDK text tokens, rejects stale copy, and keeps the capture scope',()=>{
  const f=fixture(),c=f.context,scope={},old={textContent:'stale'};
  const node={textContent:'靑あお'};let tokens=[old];
  const box={classList:{contains:name=>name==='TextBox_text'},querySelectorAll:selector=>{assert.equal(selector,':scope > div > span');return tokens;}};
  const prevGet=c.document.getElementById;
  c.document.getElementById=()=>null;
  c.document.querySelector=selector=>selector.endsWith(' .TextBox_text')?box:scope;
- c.__wgProbe.adapter={version:'4.7.0'};
+ c.__wgProbe.adapter={version};
  c.__wgProbe.richTextNodes=(segments,lines)=>{assert.equal(segments.join(''),'ruby-source');assert.equal(lines,3);return ['靑あお'];};
  c.__exportBeginDialogueTransition();f.calculation.currentDialogKey='modern';f.calculation.showText='ruby-source';
  c.__exportSetDialogueTarget();f.commit();

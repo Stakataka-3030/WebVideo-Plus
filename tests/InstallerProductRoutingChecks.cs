@@ -33,6 +33,11 @@ public static class InstallerProductRoutingChecks {
   Check(InstallerProductRouting.Select(new object[]{next470,old467},"terre","4.7.0").Version=="1.5.0","470 gets 1.5.0");
   Check(InstallerProductRouting.Select(new object[]{next470,old467},"terre","4.6.7").Version=="1.4.1","467 stays on final line");
   Check(CurrentReleaseUpdateCheck.Evaluate(new object[]{next470,old467},"4.6.7","1.4.1").Kind=="keep","no incompatible upgrade to 1.5.0");
+  Put(terre,descriptor,"{\"id\":\"open-webgal.webgal\",\"version\":\"4.7.1\",\"webgalVersion\":\"4.7.1\"}");
+  Check(InstallerProductRouting.TerreEngine(terre)=="4.7.1","official471");
+  var next471=Row("v1.6.0","terre","[\"4.7.1\"]");var final470=Row("v1.5.1","terre","[\"4.7.0\"]");
+  Check(InstallerProductRouting.Select(new object[]{next471,final470,old467},"terre","4.7.1").Version=="1.6.0","471 gets 1.6.0");
+  Check(InstallerProductRouting.Select(new object[]{next471,final470,old467},"terre","4.7.0").Version=="1.5.1","470 stays on final line");
   var legacy=Row("v1.1.7","terre","[\"4.6.4\"]");var next=Row("v1.2.0","terre","[\"4.6.5\"]");var c=Row("craft-v1.1.8.0c","craft");object[] rows={next,c,legacy};
   Check(InstallerProductRouting.Select(rows,"terre","4.6.4").Version=="1.1.7","464stayslegacy");Check(InstallerProductRouting.Select(rows,"terre","4.6.5").Version=="1.2.0","465latest");Check(InstallerProductRouting.Select(rows,"terre","").Url=="","unknown engine no redirect");Check(InstallerProductRouting.Select(rows,"craft").Version=="1.1.8.0","craft separate");
   Check(InstallerProductRouting.Select(new object[]{next,legacy},"craft").Url=="","no craft release unavailable");Check(InstallerProductRouting.Select(new object[0],"craft").Url=="","empty unavailable");

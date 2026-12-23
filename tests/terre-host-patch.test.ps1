@@ -35,7 +35,7 @@ try {
  if(-not $OutputRoot){$OutputRoot=Join-Path $temp 'patched'}
  [TerreHostPatchChecks]::Run($repo,$package,[IO.Path]::GetFullPath($OutputRoot))
  $results=@(Get-ChildItem -LiteralPath $OutputRoot -Filter 'terre-*.mjs' -File)
- if($results.Count -ne 40){throw "Expected 40 complete patched host outputs, found $($results.Count)"}
+ if($results.Count -ne 44){throw "Expected 44 complete patched host outputs, found $($results.Count)"}
  foreach($file in $results){& node --check $file.FullName;if($LASTEXITCODE -ne 0){throw "Patched host syntax failed: $($file.Name)"}}
- Write-Output 'All 40 exact/structural host and module variants produced valid JavaScript. Windows installer and host UI validation remain separate.'
+ Write-Output 'All 44 exact/structural host and module variants produced valid JavaScript. Windows installer and host UI validation remain separate.'
 }finally{Remove-Item -LiteralPath $temp -Recurse -Force}

@@ -1,5 +1,6 @@
 # 发行说明
 
+- [1.6.0](RELEASE_NOTES_1.6.0.md)
 - [1.5.1](RELEASE_NOTES_1.5.1.md)
 - [1.5.0](RELEASE_NOTES_1.5.0.md)
 - [1.4.1](RELEASE_NOTES_1.4.1.md)

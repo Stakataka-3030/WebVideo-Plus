@@ -84,7 +84,7 @@ globalThis.__exportDialogueObserver=null;
 globalThis.__exportDialogueWaitDiagnostics=[];
 // 4.7 built-in screen packages use the UI SDK's per-screen root. Keep the
 // legacy and film path on their original DOM and capture root.
-globalThis.__exportIsWebgal470=()=>globalThis.__wgProbe?.adapter?.version==='4.7.0';
+globalThis.__exportIsWebgal470=()=>{const v=globalThis.__wgProbe?.adapter?.version;return v==='4.7.0'||v==='4.7.1';};
 globalThis.__exportModernTextbox='[data-webgal-screen="textbox"]';
 globalThis.__exportDialogueBox=()=>(__exportIsWebgal470()?document.querySelector(__exportModernTextbox+' .TextBox_text'):null)||document.getElementById('textBoxMain');
 globalThis.__exportTextboxCaptureRoot=()=>(__exportIsWebgal470()?document.querySelector(__exportModernTextbox):null)||document.getElementById('textBoxMain')?.parentElement||null;
@@ -124,9 +124,9 @@ globalThis.__exportDialogueNodes=(text,stage={})=>{
   const user=__wgProbe.store.getState().userData||{},size=Number(stage.showTextSize??-1)===-1?Number(user.optionData?.textSize??0):Number(stage.showTextSize),configured=Number(user.globalGameVar?.Max_line),lines=Number.isNaN(configured)?(size===0?3:2):configured;
   try{
     const compile=value=>__wgProbe.compileText(value,lines,true),version=__wgProbe.adapter?.version;
-    if(version!=='4.6.5'&&version!=='4.6.6'&&version!=='4.6.7'&&version!=='4.7.0')return __wgProbe.compileText(text,lines).flat().map(item=>__exportDialogueNodeText(item.reactNode??item));
+    if(version!=='4.6.5'&&version!=='4.6.6'&&version!=='4.6.7'&&version!=='4.7.0'&&version!=='4.7.1')return __wgProbe.compileText(text,lines).flat().map(item=>__exportDialogueNodeText(item.reactNode??item));
     const previous=String(stage.currentConcatDialogPrev??''),segments=stage.currentDialogSegments?.join('')===text?stage.currentDialogSegments:previous&&text.startsWith(previous)?[previous,text.slice(previous.length)]:[text];
-    if(version==='4.7.0')return __wgProbe.richTextNodes(segments,lines);
+    if(version==='4.7.0'||version==='4.7.1')return __wgProbe.richTextNodes(segments,lines);
     let rows=[];for(const segment of segments){const next=compile(segment);if(!rows.length){rows=next;continue;}const [first,...rest]=next;rows=[...rows.slice(0,-1),[...rows.at(-1),...first.slice(1)],...rest];}
     return rows.slice(0,lines).flat().map(item=>__exportDialogueNodeText(item.reactNode??item));
   }catch(error){throw new Error('无法确认原生对白节点：'+String(error));}

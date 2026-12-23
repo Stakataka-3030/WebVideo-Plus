@@ -1,15 +1,15 @@
 # WebVideo+ 使用指南
 
-Terre / WebGAL 4.7.0 。产品 1.5.1，内部标识 0.8.24，安装器 Win32 版本 1.5.1.0，导出内核 0.6.75。
+Terre / WebGAL 4.7.1 。产品 1.6.0，内部标识 0.8.25，安装器 Win32 版本 1.6.0.0，导出内核 0.6.76。
 
 
 面向 WebGAL Terre 的视觉小说视频制作辅助工具。提供批量编辑、剧情导航、音乐配置、备份/检查、结构化故事导入与视频导出；生成式 AI 组件为可选 Beta，需要自行配置 API Key。
 
-[1.5.1 发行说明](releases/RELEASE_NOTES_1.5.1.md) · [版本记录](../CHANGELOG.md) · [构建说明](BUILDING.md) · [MPL-2.0](../LICENSE) · [许可范围](../LICENSES.md) · [来源与许可](../NOTICE.md)
+[1.6.0 发行说明](releases/RELEASE_NOTES_1.6.0.md) · [版本记录](../CHANGELOG.md) · [构建说明](BUILDING.md) · [MPL-2.0](../LICENSE) · [许可范围](../LICENSES.md) · [来源与许可](../NOTICE.md)
 
 4.6.6 / 4.6.7 的最终维护版见[历史版本说明](LEGACY-VERSIONS.md)。
 
-当前适配基线为 **Terre / WebGAL 4.7.0 官方 Windows ZIP / Steam 27336414**。4.6.4 / MyGO 使用 1.1.22；4.6.7 使用最终版 1.4.1。请按[项目首页](../README.md#下载与版本选择)列出的对应产品发布页选择安装包。
+当前适配基线为 **Terre / WebGAL 4.7.1 官方 Windows ZIP**。4.6.4 / MyGO 使用 1.1.22；4.6.7 使用最终版 1.4.1；4.7.0 使用最终版 1.5.1。请按[项目首页](../README.md#下载与版本选择)列出的对应产品发布页选择安装包。
 
 ## 共享素材与空白项目
 
@@ -140,8 +140,8 @@ Key 通过 Windows 当前用户 DPAPI 加密，存于所选 **WebVideo+ 数据�
 
 ## 安装与模块管理
 
-1. 从 [GitHub Releases](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.5.1) 下载本版的 `WebVideo+-Setup-*.exe`。
-2. 运行安装器并选择已有 **Terre / WebGAL 4.7.0 官方 Windows ZIP** 解压目录或匹配的 **Steam 27336414** 安装目录。
+1. 从 [GitHub Releases](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.6.0) 下载本版的 `WebVideo+-Setup-*.exe`。
+2. 运行安装器并选择已有 **Terre / WebGAL 4.7.1 官方 Windows ZIP** 解压目录。
 3. 默认安装常用模块；在高级选项中可单独增删功能，并可选择 WebVideo+ 数据目录、导出工作缓存、安装缓存以及是否保留长期 Terre 恢复备份。灰选项目表示其他已选模块所需依赖。
 4. 完成后照常启动 Terre。
 
@@ -188,7 +188,7 @@ WebVideo+ 建立在多个开源项目、公开技术资料和社区贡献之上�
 
 | 项目 | 本项目中的用途 |
 | --- | --- |
-| [OpenWebGAL/WebGAL_Terre](https://github.com/OpenWebGAL/WebGAL_Terre) | 编辑器基座；复用图形/文本编辑、素材管理、语句组件和预览通信。当前发行的补丁基线为 4.7.0 官方 Windows ZIP。 |
+| [OpenWebGAL/WebGAL_Terre](https://github.com/OpenWebGAL/WebGAL_Terre) | 编辑器基座；复用图形/文本编辑、素材管理、语句组件和预览通信。当前发行的补丁基线为 4.7.1 官方 Windows ZIP。 |
 | [OpenWebGAL/WebGAL](https://github.com/OpenWebGAL/WebGAL) | 播放引擎、语句解析和导出运行资源的上游。 |
 | [OpenWebGAL/WebGAL_Doc](https://github.com/OpenWebGAL/WebGAL_Doc) | WebGAL 语法、引擎和编辑器开发资料。 |
 | [MicrosoftEdge/WebView2Samples](https://github.com/MicrosoftEdge/WebView2Samples) / [WebView2Feedback](https://github.com/MicrosoftEdge/WebView2Feedback) | WebView2 嵌入和原生宿主参考；当前导出核心使用微软 WebView2 SDK。 |

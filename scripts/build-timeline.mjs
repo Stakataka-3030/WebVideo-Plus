@@ -20,11 +20,11 @@ const commonPatches=[
   {...graphicalScope,regex:`(?=function GraphicalEditor\\()(?=[\\s\\S]*?,(?<update>${id})=reactExports\\.useCallback\\((?<newItems>${id})=>\\{${id}\\.current=\\k<newItems>,${id}\\(\\k<newItems>\\)\\},\\[\\]\\))(?=[\\s\\S]*?,(?<factory>${id})=reactExports\\.useCallback\\((?<content>${id})=>\\(\\{id:createId\\(\\),content:\\k<content>,show:!0\\}\\),\\[\\]\\))(?=[\\s\\S]*?const (?<text>${id})=reactExports\\.useMemo\\(\\(\\)=>mergeToString\\()(?=[\\s\\S]*?,(?<rows>${id})=reactExports\\.useMemo\\(\\(\\)=>${id}\\.sentenceList\\.filter\\()(?<prefix>function GraphicalEditor\\([\\s\\S]*?)(?<items>${id})=(?<virtualizer>${id})\\.getVirtualItems\\(\\);reactExports\\.useEffect\\(\\(\\)=>\\{const (?<line>${id})=editorLineHolder\\.getSceneLine\\((?<props>${id})\\.targetPath\\)`,replace:'${prefix}${items}=${virtualizer}.getVirtualItems();reactExports.useEffect(()=>WebVideoPlus.attachGraphical(${props}.targetPath,${text},${rows},${virtualizer},wvpLoaded.current,text=>${update}(splitToArray(text).map(${factory}))),[${props}.targetPath,${text},${rows},${virtualizer},wvpLoaded.current]);reactExports.useEffect(()=>{const ${line}=editorLineHolder.getSceneLine(${props}.targetPath)'},
   {...graphicalScope,regex:`(?<rows>${id})=reactExports\\.useMemo\\(\\(\\)=>(?<parsed>${id})\\.sentenceList\\.filter\\((?<sentence>${id})=>!\\k<sentence>\\.isLineBreakHolder\\),\\[\\k<parsed>\\]\\)`,replace:'${rows}=reactExports.useMemo(()=>WebVideoSingleLineHint.graphicalSentences(${parsed}.sentenceList.filter(${sentence}=>!${sentence}.isLineBreakHolder)),[${parsed}])'},
 ];
-const profiles=['4.6.4','4.6.5','4.6.6','4.6.7','4.7.0'];
+const profiles=['4.6.4','4.6.5','4.6.6','4.6.7','4.7.0','4.7.1'];
 const hostProfiles=[...profiles,'4.6.7-zip'];
 for(const version of hostProfiles){
 const base=read('baseline/terre-'+version+'.js'),profileRoot=path.join(root,'package/hosts',version);
-const patches=commonPatches.map(p=>({...p})),v470=version==='4.7.0';
+const patches=commonPatches.map(p=>({...p})),v470=version==='4.7.0'||version==='4.7.1';
 if(version==='4.6.6'||version.startsWith('4.6.7')||v470){
  for(const p of patches)if(p.scopeStart===textScope.scopeStart)p.scopeEnd='function EditorToolbar(';
  patches[4].regex=`(?<ready>${id})\\.value=!0,eventBus\\.emit\\("editor:update-scene",\\{scene:(?<loaded>${id})\\}\\);const (?<position>${id})=editorLineHolder\\.getScenePosition\\((?<props>${id})\\.targetPath\\);`;
@@ -132,4 +132,4 @@ fs.writeFileSync(path.join(root,'package/timeline/selector-launcher.js'),host.sl
 fs.writeFileSync(path.join(root,'package/timeline/timeline-host.js'),read('browser/selection-controls.js')+'\n'+read('browser/navigation-view.js')+'\n'+host.slice(0,launcherStart));
 fs.copyFileSync(path.join(root,'package/hosts/4.6.4/timeline/patches.json'),path.join(root,'package/timeline/patches.json'));
 fs.writeFileSync(path.join(root,'package/product.json'),JSON.stringify({name:'WebVideo+',version:versions.productVersion,kernelVersion:versions.kernelVersion,terreVersion:'4.6.4',supportedTerreVersions:profiles,hostProfiles:Object.fromEntries(hostProfiles.map(version=>[version,{baseHash:JSON.parse(read(version==='4.6.4'?'baseline/local-baseline.json':'baseline/terre-'+version+'.json')).baseHash,patchRoot:'hosts/'+version}])),modules:{timelineNavigator:{dependencies:['timelineCore'],files:['timeline/navigator.js']},timelineSelector:{dependencies:['timelineCore'],files:['timeline/selector.js','timeline/selector-launcher.js']},exporter:{dependencies:['exportKernel','WebView2','FFmpeg']}},supportedOriginalBundleSha256:JSON.parse(read('baseline/local-baseline.json')).baseHash},null,2));
-console.log('Timeline assets and Terre 4.6.4–4.7.0 integration anchors verified.');
+console.log('Timeline assets and Terre 4.6.4–4.7.1 integration anchors verified.');

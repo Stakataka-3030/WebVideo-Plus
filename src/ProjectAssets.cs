@@ -229,7 +229,7 @@ namespace NativeVideo {
   public static bool SingleLineHint(string command,object sentence,Dictionary<string,object> args){if(command!="choose"||J.N(args,"defaultChoose",-1)!=1||J.B(args,"next"))return false;var options=Regex.Split(J.S(sentence,"content"),@"(?<!\\)\|");if(options.Length!=1)return false;var nodes=Regex.Split(options[0],@"(?<!\\):");return nodes.Length==2&&Regex.IsMatch(nodes[1].Trim(),@"^__wvp_hint_[A-Za-z0-9_]+$");}
   public static bool ConvertibleSingleChoose(string command,object sentence,Dictionary<string,object> args){if(command!="choose"||args.ContainsKey("wvpHint")||J.B(args,"next")||args.Keys.Any(key=>key!="defaultChoose"))return false;var options=Regex.Split(J.S(sentence,"content"),@"(?<!\\)\|");if(options.Length!=1||options[0].Contains("->"))return false;var nodes=Regex.Split(options[0],@"(?<!\\):");return nodes.Length==2&&!string.IsNullOrWhiteSpace(nodes[0])&&!string.IsNullOrWhiteSpace(nodes[1]);}
   void CheckJson(object text,bool array,int line,string label){try{object value=text is string?J.Parse((string)text):text;if(array?!(value is object[]):!(value is Dictionary<string,object>))throw new Exception(array?"应为动画帧数组":"应为对象");}catch(Exception e){Add("syntax",line,label,"参数无法解析："+e.Message);}}
-  bool SupportsAnimationV2 { get { return !Adapter.IsMygo&&(Adapter.Version=="4.6.6"||Adapter.Version=="4.6.7"||Adapter.Version=="4.7.0"); } }
+  bool SupportsAnimationV2 { get { return !Adapter.IsMygo&&(Adapter.Version=="4.6.6"||Adapter.Version=="4.6.7"||Adapter.Version=="4.7.0"||Adapter.Version=="4.7.1"); } }
   void CheckAnimation(object text,int line,string label){try{object value=text is string?J.Parse((string)text):text;bool v2=SupportsAnimationV2;if(!(value is object[])&&!(v2&&value is Dictionary<string,object>&&J.Get(value,"keyframes") is object[]))throw new Exception(v2?"应为动画帧数组或含 keyframes 的动画对象":"应为动画帧数组");}catch(Exception e){Add("syntax",line,label,"参数无法解析："+e.Message);}}
   public object Scan(object parsed,bool ignoreStageBackground=false){
    cleanModelRoots.Clear();
@@ -250,7 +250,7 @@ namespace NativeVideo {
     string cmd=J.N(s,"command",-1)==0?"say":J.S(s,"commandRaw");
     var p=Params(s);
     // Older parsers retain the reserved raw token but decode the new command as dialogue.
-    if(cmd!="changeFigureDiff"&&J.S(s,"commandRaw")=="changeFigureDiff")Add("unsupported",line,"changeFigureDiff","当前引擎将 changeFigureDiff 解析为对话；请使用已验证的 WebGAL 4.6.5–4.7.0 引擎");
+    if(cmd!="changeFigureDiff"&&J.S(s,"commandRaw")=="changeFigureDiff")Add("unsupported",line,"changeFigureDiff","当前引擎将 changeFigureDiff 解析为对话；请使用已验证的 WebGAL 4.6.5–4.7.1 引擎");
     if(!known.Contains(cmd)){RequireModelLibraries(J.S(s,"content"),null,true);AddWarning("custom-command",line,cmd,"检测到非标准或深度定制引擎指令；WebVideo+ 会按当前运行时执行，但不保证其隐藏状态能够跨 Worker 恢复。");}
     if(RuntimeVariable(J.S(s,"content"))||p.Values.OfType<string>().Any(RuntimeVariable))AddWarning("runtime-variable",line,cmd,"检测到运行时变量插值。导出使用独立临时运行环境，不保证继承玩家存档中的变量值。");
     bool singleLineHint=SingleLineHint(cmd,s,p),convertibleSingleChoose=ConvertibleSingleChoose(cmd,s,p);
@@ -270,7 +270,7 @@ namespace NativeVideo {
      else if(!Adapter.IsMygo&&(Regex.IsMatch(value,@"\.(webm|mp4|mov|jsonl|wmdl)([?#].*)?$",RegexOptions.IgnoreCase)||value.Contains("type=video")))Add("unsupported",line,value,"此立绘需要选择已安装的 MyGO 3.2.1 引擎");
     }
     if(cmd=="changeFigureDiff"||p.ContainsKey("transformFrom")){
-     if(Adapter.IsMygo||(Adapter.Version!="4.6.5"&&Adapter.Version!="4.6.6"&&Adapter.Version!="4.6.7"&&Adapter.Version!="4.7.0"))Add("unsupported",line,cmd,"changeFigureDiff / transformFrom 需要已验证的 WebGAL 4.6.5–4.7.0 引擎");
+     if(Adapter.IsMygo||(Adapter.Version!="4.6.5"&&Adapter.Version!="4.6.6"&&Adapter.Version!="4.6.7"&&Adapter.Version!="4.7.0"&&Adapter.Version!="4.7.1"))Add("unsupported",line,cmd,"changeFigureDiff / transformFrom 需要已验证的 WebGAL 4.6.5–4.7.1 引擎");
      if(cmd=="changeFigureDiff"){
       var value=J.S(s,"content");
       if(!string.IsNullOrEmpty(value)&&value!="none"&&(DiffUsesSpine(value)||!Regex.IsMatch(value,@"\.(png|jpe?g|webp|gif|bmp|avif|svg)([?#].*)?$",RegexOptions.IgnoreCase)))Add("unsupported",line,value,"立绘差分只支持图片，不适用于 Live2D、Spine 或视频");
