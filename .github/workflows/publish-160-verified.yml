@@ -1,0 +1,21 @@
+name: Publish verified WebVideo+ 1.6.0
+on:
+  push:
+    branches: [ops/publish-160-20261223]
+permissions:
+  actions: read
+  contents: write
+concurrency: publish-webvideo-160-20261223
+jobs:
+  publish:
+    if: github.repository == 'Stakataka-3030/WebVideo-Plus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact CI, publish EXE and end 1.5.x support
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 release-160-verified.py

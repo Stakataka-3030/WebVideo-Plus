@@ -1,0 +1,24 @@
+[
+  {
+    "version": "1.6.0",
+    "commit": "6e9e3d644245369132d95f3b16e8cca800511e6c",
+    "run": 51343276967,
+    "tag": "v1.6.0",
+    "branch": "main",
+    "candidate": "verify/terre471-160",
+    "base": "3193d82ff2e61a754a998df5a18053cf5e2b93e0",
+    "asset": "WebVideo+-Setup-1.6.0.exe",
+    "notes": "docs/releases/RELEASE_NOTES_1.6.0.md",
+    "marker": "<!-- webvideo-compat: {\"product\":\"terre\",\"webgal\":[\"4.7.1\"]} -->",
+    "artifact": "webvideo-windows-test-installer",
+    "title": "WebVideo+ 1.6.0",
+    "steps": [
+      "Verify repository layout and browser regressions",
+      "Verify all exact official engine profiles",
+      "Build the complete product and installer from current source",
+      "Verify Terre 4.7.0 packaged UI, GPU full and transparent dialogue export",
+      "Verify Terre 4.7.1 packaged UI, GPU full and transparent dialogue export",
+      "Preserve the validated Windows test installer"
+    ]
+  }
+]
