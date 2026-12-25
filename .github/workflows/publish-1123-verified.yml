@@ -1,0 +1,21 @@
+name: Publish verified WebVideo+ 1.1.23
+on:
+  push:
+    branches: [ops/publish-1123-20261225]
+permissions:
+  actions: read
+  contents: write
+concurrency: publish-webvideo-1123-20261225
+jobs:
+  publish:
+    if: github.repository == 'Stakataka-3030/WebVideo-Plus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact Windows CI and publish EXE-only maintenance release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 release-1123-verified.py

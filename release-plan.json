@@ -1,0 +1,39 @@
+[
+  {
+    "version": "1.1.23",
+    "commit": "2aa05642efd7dc9d61023ec1e38c912b50be2986",
+    "run": 51765230184,
+    "tag": "v1.1.23",
+    "branch": "maint/terre-4.6.4",
+    "candidate": "verify/terre464-pr38-1123",
+    "base": "7ce43901e7cc368076f3fb297f1863a6b9dbb696",
+    "asset": "WebVideo+-Setup-1.1.23.exe",
+    "notes": "docs/releases/RELEASE_NOTES_1.1.23.md",
+    "marker": "<!-- webvideo-compat: {\"product\":\"terre\",\"webgal\":[\"4.6.4\"]} -->",
+    "title": "WebVideo+ 1.1.23",
+    "artifact": "webvideo-windows-test-installer",
+    "steps": [
+      "Verify repository layout and browser regressions",
+      "Verify native process exit codes on Windows PowerShell 5",
+      "Verify injected controls inherit Terre host typography",
+      "Prepare pinned upstream dependencies from a clean checkout",
+      "Verify runtime reconstruction and offline preparation",
+      "Compare multilingual font rendering with the upstream baseline",
+      "Verify figure-only exclusion with pinned Pixi pixels",
+      "Compile native exporter for early font smoke",
+      "Verify optional Live2D preflight against referenced assets",
+      "Render and decode a multilingual native export",
+      "Restore locked optional AI dependencies",
+      "Build the complete product and installer from current source",
+      "Verify bounded audio mixing with real Windows FFmpeg",
+      "Verify semantic worker segmentation and complete package",
+      "Run production settings, persistence and process regressions against the complete build",
+      "Run native readiness and browser-death capture regressions in an isolated package",
+      "Compare scene-only tail planning with the full-story native crop",
+      "Preserve production regression evidence including failures and NA",
+      "Record the validated installer source and checksums",
+      "Preserve the validated Windows test installer",
+      "Preserve synthetic font regression diagnostics"
+    ]
+  }
+]
