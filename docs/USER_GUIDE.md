@@ -1,10 +1,10 @@
 # WebVideo+ 使用指南
 
-当前版本 1.1.22，内部标识 0.8.24，安装器 Win32 版本 1.1.22.0，导出内核 0.6.75。
+当前版本 1.1.23，内部标识 0.8.26，安装器 Win32 版本 1.1.23.0，导出内核 0.6.77。
 
 面向 WebGAL Terre 的视觉小说视频制作辅助工具。提供批量编辑、剧情导航、音乐配置、备份/检查、结构化故事导入与视频导出；生成式 AI 组件为可选 Beta，需要自行配置 API Key。
 
-[本版安装包与验收](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.1.22) · [1.1.22 发行说明](releases/RELEASE_NOTES_1.1.22.md) · [版本记录](../CHANGELOG.md) · [构建说明](BUILDING.md) · [MPL-2.0](../LICENSE) · [许可范围](../LICENSES.md) · [来源与许可](../NOTICE.md)
+[本版安装包与验收](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.1.23) · [1.1.23 发行说明](releases/RELEASE_NOTES_1.1.23.md) · [版本记录](../CHANGELOG.md) · [构建说明](BUILDING.md) · [MPL-2.0](../LICENSE) · [许可范围](../LICENSES.md) · [来源与许可](../NOTICE.md)
 
 当前适配基线为 **Terre 4.6.4**；对前端被重新打包但挂载语义未变化的 4.6.4 变体，会使用结构锚点检查而不是要求整份前端 bundle 哈希完全一致。
 
@@ -18,7 +18,7 @@
 
 ## 导出设置与易用性
 
-高级设置按用途整理。新增默认关闭的“精确文本框循环动画”，需要完整呈现文本框循环装饰时可开启，可能增加导出时间；其他动画与文字显示沿用既有处理。
+高级设置按用途整理。LoveLive 工程的渲染与设备高级设置中提供“启用 3D 布料物理”，默认开启；关闭可减少布料仿真开销。新增默认关闭的“精确文本框循环动画”，需要完整呈现文本框循环装饰时可开启，可能增加导出时间；其他动画与文字显示沿用既有处理。
 
 新增渲染设备选择与实际设备诊断，编码器仍单独选择。错误提示提供摘要、下一步操作和可展开的技术详情，并可打开日志文件夹；共享模型地址缩短显示，动作、表情及预览切换也更稳定。
 
@@ -147,7 +147,7 @@ Key 通过 Windows 当前用户 DPAPI 加密，存于所选 **WebVideo+ 数据�
 
 ## 安装与模块管理
 
-1. 从 [GitHub Releases](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.1.22) 下载本版的 `WebVideo+-Setup-*.exe`。
+1. 从 [GitHub Releases](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.1.23) 下载本版的 `WebVideo+-Setup-*.exe`。
 2. 运行安装器并选择已有 **Terre 4.6.4** 安装目录。
 3. 默认安装常用模块；在高级选项中可单独增删功能，并可选择 WebVideo+ 数据目录、导出工作缓存、安装缓存以及是否保留长期 Terre 恢复备份。灰选项目表示其他已选模块所需依赖。
 4. 完成后照常启动 Terre。

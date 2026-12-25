@@ -1,8 +1,8 @@
 # WebVideo+
 
-当前版本 1.1.22，内部标识 0.8.24，安装器 Win32 版本 1.1.22.0，导出内核 0.6.75。 见[发行说明](docs/releases/RELEASE_NOTES_1.1.22.md)。
+当前版本 1.1.23，内部标识 0.8.26，安装器 Win32 版本 1.1.23.0，导出内核 0.6.77。 见[发行说明](docs/releases/RELEASE_NOTES_1.1.23.md)。
 
-当前正式发行 1.1.22：[v1.1.22](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.1.22)。
+当前正式发行 1.1.23：[v1.1.23](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.1.23)。
 
 面向 **WebGAL Terre 与 WebGAL Craft** 的视觉小说视频制作辅助工具：批量编辑、剧情导航、音乐配置、备份与检查、Anogo 故事导入，以及本机视频导出。Terre 与 Craft 使用各自的安装器，请先按宿主和引擎版本选择下载。
 
@@ -10,14 +10,14 @@
 
 ## 下载与版本选择
 
-本发行线 **1.1.22** 修复同一 Live2D 模型重复引用时的资源扫描，并支持删除自定义预设动作和滤镜。见[发行说明](docs/releases/RELEASE_NOTES_1.1.22.md)。
+本发行线 **1.1.23** 适配 LoveLive 0.3.0 公测版，并优化选区导出前置恢复、兼容通过结构验证的 MyGO 3.2.1 派生引擎。见[发行说明](docs/releases/RELEASE_NOTES_1.1.23.md)。
 
 按宿主和引擎选择已发布版本：
 
 | 使用环境 | 发布版本（导出内核） | Windows 安装器 | 发行说明与校验 |
 | --- | --- | --- | --- |
-| Terre / WebGAL **4.6.7**（官方 Windows ZIP / Steam） | **1.4.1**（0.6.72） | [WebVideo+-Setup-1.4.1.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/v1.4.1/WebVideo%2B-Setup-1.4.1.exe) | [v1.4.1](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.4.1) |
-| Terre / WebGAL **4.6.4**、**MyGO 3.2.1** 或 **LoveLive（LL）** | **1.1.22**（0.6.75，4.6.4 稳定维护通道） | [WebVideo+-Setup-1.1.22.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/v1.1.22/WebVideo%2B-Setup-1.1.22.exe) | [v1.1.22](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.1.22) |
+| Terre / WebGAL **4.7.1**（官方 Windows ZIP） | **1.6.0**（0.6.76） | [WebVideo+-Setup-1.6.0.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/v1.6.0/WebVideo%2B-Setup-1.6.0.exe) | [v1.6.0](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.6.0) |
+| Terre / WebGAL **4.6.4**、**MyGO 3.2.1** 或 **LoveLive（LL）** | **1.1.23**（0.6.77，4.6.4 稳定维护通道） | [WebVideo+-Setup-1.1.23.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/v1.1.23/WebVideo%2B-Setup-1.1.23.exe) | [v1.1.23](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/v1.1.23) |
 | 官方 Windows x64 **Craft 1.0.0** | **Craft 1.2.7c**（安装器 1.2.7.0c，内核 0.6.75） | [WebVideoCraft-Setup-1.2.7.0c.exe](https://github.com/Stakataka-3030/WebVideo-Plus/releases/download/craft-v1.2.7.0c/WebVideoCraft-Setup-1.2.7.0c.exe) | [craft-v1.2.7.0c](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/craft-v1.2.7.0c) |
 
 请按上表的产品和引擎发行页下载，不把 GitHub 全局 Latest 当作所有产品的下载入口；Craft 使用独立 stable 通道。安装器字节数与 SHA-256（digest）见 GitHub 发行资产，兼容范围与完整说明入口见对应发布页。可用 PowerShell 的 `Get-FileHash -Algorithm SHA256 -LiteralPath <安装器路径>` 核对下载文件。
@@ -108,12 +108,12 @@ Terre 的工作缓存默认位于成片目录下的 `.webvideo-cache`；Craft �
 
 ## 文档与开发
 
-本发行线：[1.1.22 发行说明](docs/releases/RELEASE_NOTES_1.1.22.md)。此前版本：[1.1.17 发行说明](docs/releases/RELEASE_NOTES_1.1.17.md)。
+本发行线：[1.1.23 发行说明](docs/releases/RELEASE_NOTES_1.1.23.md)。此前版本：[1.1.17 发行说明](docs/releases/RELEASE_NOTES_1.1.17.md)。
 
-- Terre 使用指南：[1.1.22](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.1.22/docs/USER_GUIDE.md) / [1.3.11](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.3.11/docs/USER_GUIDE.md)，含详细功能、数据目录、AI 配置及[手动切点说明](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.3.11/docs/USER_GUIDE.md#按语句指定导出切点)
-- Craft：[安装与管理](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.3.0c/craft/README.md)、[功能范围](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.3.0c/craft/FEATURE-COVERAGE.md)、[导出说明](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.3.0c/craft/EXPORT-PARITY.md)和[本版验收](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.3.0c/craft/RELEASE-1.2.3c.md)
-- 构建与发布：Terre [1.1.22](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.1.22/docs/BUILDING.md) / [1.3.11](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.3.11/docs/BUILDING.md)；Craft 见其安装与管理文档中的构建章节
-- 当前分支的 [1.1.22 发行说明](docs/releases/RELEASE_NOTES_1.1.22.md)、[历史发行说明索引](docs/releases/README.md)、[变更记录](CHANGELOG.md)与[仓库结构](docs/REPOSITORY.md)
+- Terre 使用指南：[1.1.23](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.1.23/docs/USER_GUIDE.md) / [1.6.0](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.6.0/docs/USER_GUIDE.md) / [1.3.13](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.3.13/docs/USER_GUIDE.md)，含详细功能、数据目录、AI 配置及[手动切点说明](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.6.0/docs/USER_GUIDE.md#按语句指定导出切点)
+- Craft：[安装与管理](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.7.0c/craft/README.md)、[功能范围](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.7.0c/craft/FEATURE-COVERAGE.md)、[导出说明](https://github.com/Stakataka-3030/WebVideo-Plus/blob/craft-v1.2.7.0c/craft/EXPORT-PARITY.md)和[本版说明与验证范围](https://github.com/Stakataka-3030/WebVideo-Plus/releases/tag/craft-v1.2.7.0c)
+- 构建与发布：Terre [1.1.23](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.1.23/docs/BUILDING.md) / [1.6.0](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.6.0/docs/BUILDING.md) / [1.3.13](https://github.com/Stakataka-3030/WebVideo-Plus/blob/v1.3.13/docs/BUILDING.md)；Craft 见其安装与管理文档中的构建章节
+- 当前分支的 [1.1.23 发行说明](docs/releases/RELEASE_NOTES_1.1.23.md)、[历史发行说明索引](docs/releases/README.md)、[变更记录](CHANGELOG.md)与[仓库结构](docs/REPOSITORY.md)
 
 版本以 [version.json](version.json) 为准。下载安装请参照上方已发布版本。
 
