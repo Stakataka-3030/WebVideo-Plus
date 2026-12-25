@@ -38,10 +38,11 @@ namespace NativeVideo {
     var created=SegmentPlan.Create(plan,end,fps,attempt);
     var plannerDiagnostics=J.Get(plan,"segmentPlanAttempt");if(plannerDiagnostics!=null)attempts.Add(plannerDiagnostics);
     var ranges=created.Where(r=>J.N(r,"endFrame")>start&&J.N(r,"startFrame")<end).ToArray();
-    for(int i=0;i<ranges.Length;i++){
-     ranges[i]["index"]=i;int first=Math.Max(start,(int)J.N(ranges[i],"startFrame"));int last=Math.Min(end,(int)J.N(ranges[i],"endFrame"));int replay=Math.Max(0,Math.Min(first,(int)J.N(ranges[i],"replayFrame")));
-     ranges[i]["startFrame"]=first;ranges[i]["endFrame"]=last;ranges[i]["replayFrame"]=replay;ranges[i]["warmupFrames"]=Math.Max(0,first-replay);
+    if(ranges.Length>0&&start>J.N(ranges[0],"startFrame")){
+     int firstEnd=(int)J.N(ranges[0],"endFrame");
+     ranges[0]=SegmentPlan.FixedRanges(plan,start,firstEnd,fps,new int[0])[0];
     }
+    for(int i=0;i<ranges.Length;i++)ranges[i]["index"]=i;
     long warmup=ranges.Sum(r=>(long)J.N(r,"warmupFrames"));
     double rawReplayRatio=selected>0?warmup/(double)selected:0,weightedReplayFrames=warmup*SegmentPlan.ReplayPenaltyWeight,weightedReplayRatio=selected>0?weightedReplayFrames/selected:0,maxWeightedReplayFrames=selected*SegmentPlan.MaxWeightedReplayOverheadRatio;
     if(ranges.Length>1&&weightedReplayFrames>maxWeightedReplayFrames){rangeReduction="range-replay-overhead";attempts.Add(J.O("scopeAttemptWorkers",attempt,"outcome","range-replay-overhead","warmupFrames",warmup,"rawReplayRatio",rawReplayRatio,"weightedReplayFrames",weightedReplayFrames,"weightedReplayRatio",weightedReplayRatio,"maxWeightedReplayFrames",maxWeightedReplayFrames,"replayCostWeight",SegmentPlan.ReplayPenaltyWeight,"maxWeightedReplayOverheadRatio",SegmentPlan.MaxWeightedReplayOverheadRatio,"selectedFrames",selected));continue;}

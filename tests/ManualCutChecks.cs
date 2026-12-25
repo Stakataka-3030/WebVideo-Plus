@@ -8,6 +8,21 @@ namespace NativeVideo {
   static void Cuts(string text,int fps,params int[] expected){Check(ManualCuts.Parse(text,fps).SequenceEqual(expected),"Unexpected normalized cuts: "+text+" @ "+fps);}
   public static int Run(){
    checks=0;
+   var camera=J.O("startMs",8000,"endMs",8500,"command","setCamera");
+   var selection=J.O("live2dLifetimes",new[]{J.O("startMs",0,"endMs",30000)},
+    "replayWindows",new[]{camera});
+   var cameraBounds=J.O("startFrame",300,"endFrame",900);
+   foreach(int workers in new[]{1,2}){
+    var first=VideoWorkflow.Segments(selection,cameraBounds,30,workers)[0];
+    Check(J.N(first,"replayFrame")==210&&J.N(first,"warmupFrames")==90,"Cropped range must keep only the required physics warmup");
+    Check(!first.ContainsKey("cutMode")&&J.A(first["replayKinds"]).Contains("setCamera"),"Automatic range must report the new replay window");
+   }
+   camera["startMs"]=5000;
+   camera["endMs"]=12000;
+   Check(J.N(VideoWorkflow.Segments(selection,cameraBounds,30,1)[0],"replayFrame")==150,"An ongoing camera must replay from its start");
+   camera["command"]="setTransform";
+   camera["rootReplay"]=true;
+   Check(J.N(VideoWorkflow.Segments(selection,cameraBounds,30,1)[0],"replayFrame")==0,"Native transform history must be preserved");
    var chain=J.O("replayWindows",new[]{
     J.O("startMs",2000,"endMs",5000,"rootReplay",true),
     J.O("startMs",4000,"endMs",9500)

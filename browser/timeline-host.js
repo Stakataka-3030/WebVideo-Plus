@@ -31,6 +31,11 @@ const WebVideoPlus = (()=>{
     validateSelection(snapshot){return !!model&&!!snapshot&&snapshot.path===model.path&&snapshot.revision===model.revision&&snapshot.source===model.source;},
     clearSelection(){selection.clear();emit();},notify(message){notice=String(message||'');emit();},changed:emit
   };
+  window.WebGALProjectEngine?.subscribe?.(()=>{
+    if(!model)return;
+    selection.clear();
+    api.publish(activePath,model.source,true);
+  });
   window.WebVideoPlus=api;return api;
 })();
 function WebVideoTimelineHost(){

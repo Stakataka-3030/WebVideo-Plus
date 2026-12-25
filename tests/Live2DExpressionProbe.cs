@@ -45,10 +45,17 @@ public static class Live2DExpressionProbe {
    string tunedOutput=Path.Combine(output,"custom-baseline");baseline.Prepare(tunedOutput);
    Assert(File.ReadAllText(Path.Combine(tunedOutput,plugin)).Contains("motionFadingDuration=1500"),"Preparation overwrote customized fading duration");
    File.AppendAllText(Path.Combine(shell,adapter.Bundle),"\n// compatible legacy derivative",Files.Utf8);
+   Assert(EngineAdapter.SupportedMygo(shell),"Compatible derivative main lost installed engine discovery");
+   var derivative=EngineAdapter.Select(J.O("project",Path.Combine(output,"legacy-project"),"mygoRoot",shell,"settings",J.O("engine","mygo")));
+   derivative.Prepare(Path.Combine(output,"custom-main"));
    var legacy=EngineAdapter.Select(copied);
    Assert(Files.Full(legacy.Source)==Files.Full(shell)&&legacy.SourceKind=="mygo-project-runtime","Compatible legacy main lost project selection");
    legacy.Prepare(Path.Combine(output,"legacy-known-plugin"));
    Assert(File.ReadAllText(Path.Combine(output,"legacy-known-plugin",plugin)).Contains("motionFadingDuration=1500"),"Project preparation overwrote customization");
+   File.AppendAllText(Path.Combine(shell,adapter.Bundle),"\n// changed after selection",Files.Utf8);
+   Reject(()=>derivative.Prepare(Path.Combine(output,"changed-main")));
+   Files.Atomic(Path.Combine(shell,adapter.Bundle),"void 0;");
+   Assert(!EngineAdapter.SupportedMygo(shell),"Incompatible derivative main passed discovery");
    Files.CopyFile(Path.Combine(source,original.Bundle),Path.Combine(shell,adapter.Bundle));
    string anchor="loadExpression(t){return I(this,null,function*(){if(!this.definitions[t])";
    string[] invalid={

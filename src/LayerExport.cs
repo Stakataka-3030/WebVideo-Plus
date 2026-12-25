@@ -54,11 +54,11 @@ namespace NativeVideo {
   static async Task RenderTransparentScreenshot(BrowserHost browser,object request,object settings,string part,object gpu,int width,int height,int fps,int start,int end,int first,Stopwatch began,double browserStartupSeconds,double navigationSeconds,double setupSeconds,double restoreSeconds,string fallbackReason){
    string captureMode=IsStage(request)?"stage":"normal",pipeline=IsStage(request)?"transparent-stage-screenshot":"transparent-dom-screenshot",output=Path.Combine(part,PartFile(request));double stepSeconds=0,captureSeconds=0,pipeSeconds=0,finalizeSeconds=0;long pngBytes=0;object rendererScale=null,transparency=null;
    if(IsStage(request)){transparency=await MakeStageTransparent(browser);rendererScale=await browser.Eval("__gpuReadbackRendererScale("+width+","+height+")",30000);}
-   for(int frame=first;frame<start;frame++){long mark=Stopwatch.GetTimestamp();await browser.Eval("__webviewStep("+frame+")",30000);stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;}
+   for(int frame=first;frame<start;frame++){long mark=Stopwatch.GetTimestamp();await browser.StepFrame(frame);stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;}
    var args=new List<string>{"-v","error","-y","-f","image2pipe","-vcodec","png","-framerate",fps.ToString(),"-i","pipe:0","-an"};args.AddRange(TransparentEncoderArgs(request));args.AddRange(new[]{"-frames:v",(end-start).ToString(),output});
    var rendering=Stopwatch.StartNew();double last=-1;using(var process=Commands.Start("ffmpeg",args,true,true)){var error=process.StandardError.ReadToEndAsync();var stdout=process.StandardOutput.ReadToEndAsync();try{
     for(int frame=start;frame<end;frame++){
-     long mark=Stopwatch.GetTimestamp();await browser.Eval("__webviewStep("+frame+")",30000);stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;
+     long mark=Stopwatch.GetTimestamp();await browser.StepFrame(frame);stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;
      mark=Stopwatch.GetTimestamp();string encoded=await browser.CaptureDomOverlayPngBase64(captureMode);byte[] png=Convert.FromBase64String(encoded);captureSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;pngBytes+=png.Length;
      mark=Stopwatch.GetTimestamp();await Commands.WriteInput(process,error,png);pipeSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;
      if(rendering.Elapsed.TotalSeconds-last>.5||frame==end-1){last=rendering.Elapsed.TotalSeconds;J.Write(Path.Combine(part,"progress.json"),J.O("phase","rendering","frame",frame,"startFrame",start,"endFrame",end,"outputFrames",frame-start+1,"elapsedSeconds",rendering.Elapsed.TotalSeconds,"pipeline",pipeline,"codec",TransparentCodec(request)));}
@@ -74,13 +74,13 @@ namespace NativeVideo {
   static async Task RenderTransparentFast(BrowserHost browser,object request,object settings,string part,object gpu,int width,int height,int fps,int start,int end,int first,Stopwatch began,double browserStartupSeconds,double navigationSeconds,double setupSeconds,double restoreSeconds,object transparency){
    bool dialog=IsDialog(request),premultiplied=J.B(transparency,"premultipliedAlpha",true);string pipeline=dialog?"transparent-dom-gpu":"transparent-stage-gpu",output=Path.Combine(part,PartFile(request));double stepSeconds=0,readbackSeconds=0,hostCopySeconds=0,pipeSeconds=0,finalizeSeconds=0,domCaptureSeconds=0,domUploadSeconds=0,domAnimationSeconds=0;long hostBytes=0,domOverlayBytes=0;int domCaptureCount=0,domRefreshCount=0,domFullRefreshCount=0,domBaseOnlyRefreshCount=0;object domInstall=null,domLastUpdate=null,domAnimation=null,domCapturePlan=null,dialogRender=null;
    if(dialog)domInstall=await browser.Eval("__gpuDomInstall()");
-   for(int frame=first;frame<start;frame++){long mark=Stopwatch.GetTimestamp();await browser.Eval((dialog?"__webviewWarmupStep(":"__webviewStep(")+frame+")",30000);stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;}
+   for(int frame=first;frame<start;frame++){long mark=Stopwatch.GetTimestamp();await browser.StepFrame(frame,dialog);stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;}
    var rendererScale=await browser.Eval("__gpuReadbackRendererScale("+width+","+height+")",30000);int frameBytes=checked(checked(width*height)*4);var shared=await browser.CreateGpuReadbackBuffer(frameBytes);await browser.Eval("__gpuReadbackPrepare("+width+","+height+")",30000);byte[] hostFrame=new byte[frameBytes];
    var args=new List<string>{"-v","error","-y","-f","rawvideo","-pix_fmt","rgba","-video_size",width+"x"+height,"-framerate",fps.ToString(),"-i","pipe:0","-vf","vflip","-an"};args.AddRange(TransparentEncoderArgs(request));args.AddRange(new[]{"-frames:v",(end-start).ToString(),output});
    var rendering=Stopwatch.StartNew();double last=-1;Exception failure=null;
    try{using(var process=Commands.Start("ffmpeg",args,true,true)){var error=process.StandardError.ReadToEndAsync();var stdout=process.StandardOutput.ReadToEndAsync();try{
     for(int frame=start;frame<end;frame++){
-     long mark=Stopwatch.GetTimestamp();await browser.Eval("__webviewStep("+frame+")",30000);stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;
+     long mark=Stopwatch.GetTimestamp();await browser.StepFrame(frame);stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;
      if(dialog){
       domCapturePlan=await browser.Eval("__gpuDomCapturePlan()");
       if(J.B(domCapturePlan,"needed")){

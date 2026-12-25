@@ -9,7 +9,7 @@ namespace NativeVideo {
    string codec=J.S(request,"gpuRawCodec","x264").ToLowerInvariant(),mode=GpuEncoding.NormalizeMode(J.S(request,"gpuRawMode",J.S(settings,"gpuRawMode","recommended")));if(!new[]{"x264rgb","nvenc","amf","qsv","x264","hevc_nvenc","hevc_amf","hevc_qsv","hevc"}.Contains(codec))throw new ArgumentException("gpuRawCodec 不受支持："+codec);
    bool domOverlay=J.B(request,"gpuRawDom",true);double stepSeconds=0,readbackSeconds=0,hostCopySeconds=0,pipeSeconds=0,encoderFinalizeSeconds=0,domCaptureSeconds=0,domUploadSeconds=0,domAnimationSeconds=0;long hostBytes=0,domOverlayBytes=0;int domCaptureCount=0,domRefreshCount=0,domFullRefreshCount=0,domBaseOnlyRefreshCount=0,warmupStageRenders=0;object domInstall=null,domLastUpdate=null,domAnimation=null,domCapturePlan=null;
    if(domOverlay)domInstall=await browser.Eval("__gpuDomInstall()");
-   for(int frame=first;frame<start;frame++){long mark=Stopwatch.GetTimestamp();await browser.Eval((domOverlay?"__webviewWarmupStep(":"__webviewStep(")+frame+")",30000);if(domOverlay)warmupStageRenders++;stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;}
+   for(int frame=first;frame<start;frame++){long mark=Stopwatch.GetTimestamp();await browser.StepFrame(frame,domOverlay);if(domOverlay)warmupStageRenders++;stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;}
    object live2dDiagnostics=null;try{live2dDiagnostics=await browser.Eval("__exportLive2DDiagnostics?.()||[]");}catch{}
    var rendererScale=await browser.Eval("__gpuReadbackRendererScale("+width+","+height+")",30000);var colorInfo=await browser.Eval("(()=>{const gl=__wgProbe.core.gameplay.pixiStage.currentApp.renderer.gl,a=gl.getContextAttributes();return {alpha:!!a.alpha,premultipliedAlpha:!!a.premultipliedAlpha,preserveDrawingBuffer:!!a.preserveDrawingBuffer,antialias:!!a.antialias,drawingBufferColorSpace:String(gl.drawingBufferColorSpace||''),unpackColorSpaceConversion:gl.getParameter(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL)};})()");
    int frameBytes=checked(checked(width*height)*4);var shared=await browser.CreateGpuReadbackBuffer(frameBytes);await browser.Eval("__gpuReadbackPrepare("+width+","+height+")",30000);byte[] hostFrame=new byte[frameBytes];string output=Path.Combine(part,"video.mp4");
@@ -19,7 +19,7 @@ namespace NativeVideo {
     using(var p=Commands.Start("ffmpeg",ffargs,true,true)){var err=p.StandardError.ReadToEndAsync();var stdout=p.StandardOutput.ReadToEndAsync();try{
      for(int frame=start;frame<end;frame++){
       await CheckEncoder(p,err,codec);
-      long mark=Stopwatch.GetTimestamp();await browser.Eval("__webviewStep("+frame+")",30000);stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;
+      long mark=Stopwatch.GetTimestamp();await browser.StepFrame(frame);stepSeconds+=(Stopwatch.GetTimestamp()-mark)/(double)Stopwatch.Frequency;
       if(domOverlay){
        domCapturePlan=await browser.Eval("__gpuDomCapturePlan()");
        if(J.B(domCapturePlan,"needed")){

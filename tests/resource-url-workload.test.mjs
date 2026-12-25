@@ -9,13 +9,26 @@ const repo=process.env.WEBVIDEO_SOURCE_ROOT||path.dirname(path.dirname(fileURLTo
 const source=fs.readFileSync(path.join(repo,'browser/workload.js'),'utf8');
 const audioSource=fs.readFileSync(path.join(repo,'browser/audio.js'),'utf8');
 const plain=value=>JSON.parse(JSON.stringify(value));
-function workload(name,media){
+function workload(name,media,target='hero',vocalArg='ignored.wav'){
  const context={URL,location:{href:'http://localhost/'}};context.globalThis=context;
  vm.createContext(context);vm.runInContext(audioSource+'\n'+source,context);
- const script=':hello -ignored.wav  -figureId=hero;',parsed={sentenceList:[{command:0,commandRaw:'say',content:'hello',args:[{key:'vocal',value:name},{key:'figureId',value:'hero'}],startLine:0,endLine:0}]};
+ const script=':hello -'+vocalArg+'  -figureId='+target+';',parsed={sentenceList:[{command:0,commandRaw:'say',content:'hello',args:[{key:'vocal',value:name},{key:'figureId',value:target}],startLine:0,endLine:0}]};
  const plan=context.__buildNativeWorkload({script,parsed,animations:{},media,root:'C:/fixture',project:'C:/fixture',sceneName:'start.txt',fps:30,timing:{lineTimes:[0],durationSeconds:2,sourceEvents:[],stageExitWindows:[],performWindows:[]}});
  return {plan:plain(plan),mix:plain(vm.runInContext('audioMixArguments',context)(plan.audio,2,[]))};
 }
+test('multiple mouths share one audio track and one mixer input',()=>{
+ const media={'/game/vocal/line.wav':{durationMs:650,hasAudio:true}};
+ const name='./game/vocal/line.wav',target='live+gltf+image';
+ for(const vocalArg of ['line.wav','vocal=line.wav']){
+  const multi=workload(name,media,target,vocalArg);
+  assert.equal(multi.plan.audio.length,1);
+  assert.equal(multi.plan.audio[0].target,target);
+  assert.equal(multi.plan.events[0].mouthTarget,target);
+  assert.equal(multi.plan.events[0].voiceControlled,true);
+  assert.equal(multi.plan.events[0].script,':hello  -figureId='+target+';');
+  assert.deepEqual(multi.mix,workload(name,media).mix);
+ }
+});
 test('old-style vocal separator padding keeps the same positive-duration audio track, mouth target and FFmpeg input',()=>{
  const media={'/game/vocal/speaker/one line.wav':{durationMs:650,hasAudio:true}},results=[];
  for(const suffix of ['', ' ', '  ', '\t ', '\r\n ']){

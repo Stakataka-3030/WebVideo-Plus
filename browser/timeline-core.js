@@ -12,6 +12,7 @@
   const isSingleLineHint=item=>singleChooseInfo(item).isHint;
   const sceneChangeTarget=item=>{if(item?.command!=='changeScene'||Object.keys(item.args||{}).length)return '';let target=String(item.content||'').trim().replace(/\\/g,'/');target=target.replace(/^(?:\.\/)?game\/scene\//i,'').replace(/^\.\//,'');if(!target||target.startsWith('/')||!target.toLowerCase().endsWith('.txt')||target.split('/').some(part=>!part||part==='.'||part==='..')||/[?:#]/.test(target))return '';return target;};
   const isLinearSceneChange=item=>!!sceneChangeTarget(item);
+  const speakerGroupIds=id=>id.includes('+')&&root.WebGALProjectEngine?.getSnapshot?.()?id.split('+').filter(Boolean):null;
   const ignoredInTiming=item=>(ignoredCommands.has(item.command)&&!isSingleLineHint(item)&&!isLinearSceneChange(item))||item.args.userForward===true||Object.prototype.hasOwnProperty.call(item.args,'when');
   function derive(path,source,parsed,types){
     if(root.WebVideoNavigation)return root.WebVideoNavigation.derive(path,source,parsed,types);
@@ -69,5 +70,5 @@
     snapshot(){if(!this.model)return null;const m=this.model;const selected=this.mode==='range'&&this.range?m.statements.filter(s=>s.startLine>=this.range[0]&&s.endLine<=this.range[1]):m.statements.filter(s=>this.ids.has(s.id));let ranges=selected.map(s=>({startLine:s.startLine,endLine:s.endLine,startOffset:s.startOffset,endOffset:s.endOffset}));if(this.mode==='range'&&this.range){const lines=m.source.split('\n');const start=lines.slice(0,this.range[0]-1).reduce((n,l)=>n+l.length+1,0);let end=lines.slice(0,this.range[1]).reduce((n,l)=>n+l.length+1,0);ranges=[{startLine:this.range[0],endLine:this.range[1],startOffset:start,endOffset:Math.min(end,m.source.length)}];}return JSON.parse(JSON.stringify({schemaVersion:1,path:m.path,revision:m.revision,mode:this.mode,ids:[...this.ids],ranges,statements:selected,source:m.source}));}
   }
   function filter(rows,{text='',speaker='',kind=''}={}){text=text.trim().toLocaleLowerCase();return rows.filter(r=>(!speaker||(r.displaySpeaker||r.speaker)===speaker)&&(!kind||r.kind===kind)&&(!text||[r.title,r.displaySpeaker||r.speaker,r.speakerSource||'',...r.annotations,...(r.parts||[]).flatMap(p=>[p.title,...p.items,p.footer])].join(' ').toLocaleLowerCase().includes(text)));}
-  root.WebVideoTimelineCore={derive,Selection,filter,fingerprint,stateBarrier,ignoredInTiming,singleLineHintDuration,singleChooseInfo,sceneChangeTarget,isLinearSceneChange};
+  root.WebVideoTimelineCore={derive,Selection,filter,fingerprint,stateBarrier,ignoredInTiming,singleLineHintDuration,singleChooseInfo,sceneChangeTarget,isLinearSceneChange,speakerGroupIds};
 })(typeof window==='undefined'?globalThis:window);

@@ -448,7 +448,7 @@ namespace NativeVideo {
    var lines=Regex.Split(Script,"\r?\n");
    var sentences=J.A(J.Get(parsed,"sentenceList"));
    var forbidden=new HashSet<string>(new[]{"changeScene","callScene","return","choose","chooseLabel","jumpLabel","getUserInput","if","setVar","showVars"});
-   var known=new HashSet<string>(new[]{"say","changeBg","changeFigure","bgm","playVideo","pixiPerform","pixiInit","intro","miniAvatar","changeScene","choose","end","setComplexAnimation","setFilter","label","jumpLabel","chooseLabel","setVar","if","callScene","showVars","unlockCg","unlockBgm","filmMode","setTextbox","setAnimation","playEffect","setTempAnimation","comment","__commment","setTransform","setTransition","getUserInput","applyStyle","wait","callSteam","return"});
+   var known=new HashSet<string>(new[]{"say","changeBg","changeFigure","bgm","playVideo","pixiPerform","pixiInit","intro","miniAvatar","changeScene","choose","end","setComplexAnimation","setFilter","label","jumpLabel","chooseLabel","setVar","if","callScene","showVars","unlockCg","unlockBgm","filmMode","setTextbox","setAnimation","playEffect","setTempAnimation","comment","__commment","setTransform","setTransition","getUserInput","applyStyle","wait","callSteam","return","setCamera","setLighting","setHandheld","setWind"});
    var sideEffects=new HashSet<string>(new[]{"unlockCg","unlockBgm","callSteam"});
    var mapping=new Dictionary<string,string>{{"changeBg","background"},{"changeFigure","figure"},{"miniAvatar","figure"},{"bgm","bgm"},{"playEffect","vocal"},{"playVideo","video"}};
    var args=new Dictionary<string,string>{{"vocal","vocal"},{"backgroundImage","background"},{"mouthOpen","figure"},{"mouthClose","figure"},{"mouthHalfOpen","figure"},{"eyesOpen","figure"},{"eyesClose","figure"}};
@@ -462,17 +462,14 @@ namespace NativeVideo {
     var p=Params(s);
     bool timingFigure=(cmd=="changeFigure"||cmd=="miniAvatar")&&timingFigures.Count>0&&timingFigures.Contains(PhysicalName(Clean("figure",J.S(s,"content"))));
     if(!timingFigure)CollectSharedNamedArgs(p);
-    if(collectLocalGltf){
-     if(cmd=="changeFigure"){
-      string motion=J.S(p,"motion"),expression=J.S(p,"expression");
-      dynamicGltf|=RuntimeVariable(J.S(s,"content"))||RuntimeVariable(motion)||RuntimeVariable(expression);
-      if(!RuntimeVariable(motion))CollectLocalGltfNamed("motion",motion);
-      if(!RuntimeVariable(expression))CollectLocalGltfNamed("expression",expression);
-     }
-     dynamicGltf|=!known.Contains(cmd);
+    if(collectLocalGltf&&cmd=="changeFigure"){
+     string motion=J.S(p,"motion"),expression=J.S(p,"expression");
+     dynamicGltf|=RuntimeVariable(J.S(s,"content"))||RuntimeVariable(motion)||RuntimeVariable(expression);
+     if(!RuntimeVariable(motion))CollectLocalGltfNamed("motion",motion);
+     if(!RuntimeVariable(expression))CollectLocalGltfNamed("expression",expression);
     }
     if(!known.Contains(cmd)){RequireModelLibraries(J.S(s,"content"),null,true);AddWarning("custom-command",line,cmd,"检测到非标准或深度定制引擎指令；WebVideo+ 会按当前运行时执行，但不保证其隐藏状态能够跨 Worker 恢复。");}
-    if(RuntimeVariable(J.S(s,"content"))||p.Values.OfType<string>().Any(RuntimeVariable))AddWarning("runtime-variable",line,cmd,"检测到运行时变量插值。导出使用独立临时运行环境，不保证继承玩家存档中的变量值。");
+    if((cmd!="setHandheld"&&cmd!="setWind"&&RuntimeVariable(J.S(s,"content")))||p.Values.OfType<string>().Any(RuntimeVariable))AddWarning("runtime-variable",line,cmd,"检测到运行时变量插值。导出使用独立临时运行环境，不保证继承玩家存档中的变量值。");
     bool singleLineHint=SingleLineHint(cmd,s,p),convertibleSingleChoose=ConvertibleSingleChoose(cmd,s,p);
     var skip=J.O("line",line,"startLine",line,"endLine",endLine,"kind","skip-line");
     if(sideEffects.Contains(cmd))AddWarning("nonvisual-side-effect",line,cmd,"此指令只影响游戏存档、鉴赏解锁或外部平台状态；导出副本会忽略该副作用。",skip);

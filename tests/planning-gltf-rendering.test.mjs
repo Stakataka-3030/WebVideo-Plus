@@ -31,3 +31,23 @@ test('planning still prepares pending models and propagates loading failures',as
  box.__exportGltfFailure=Error('missing motion');
  await assert.rejects(box.__exportWaitForGltf(),/missing motion/);
 });
+test('host polls actual glTF mounts and the stage barrier accepts layout-only figures',async()=>{
+ const box=harness(false);
+ let status={phase:'loading'};
+ const stage={backgroundObjects:[],figureObjects:[]};
+ box.__wgProbe={adapter:{id:'lovelive'},core:{gameplay:{pixiStage:stage}},getCharacterLoadingStatus:()=>status};
+ vm.runInContext(source('barrier.js')+'\ninstallStageAssetBarrier();',box);
+ assert.equal(box.__exportGltfLoadingState().phase,'loading');
+ status={phase:'ready'};
+ const actor={key:'actor',sourceType:'gltf',pixiContainer:{children:[]},gltfRuntime:{isReady:true}};
+ stage.figureObjects=[actor,{key:'portrait',sourceType:'live2d'},
+  {key:'layout',sourceType:'gltf',sourceUrl:'layout.gltf',gltfLayoutOnly:true,gltfRuntime:{prepare:()=>assert.fail('layout only')}}];
+ assert.deepEqual(Array.from(box.__exportGltfLoadingState().pending),['actor']);
+ actor.pixiContainer.children.push({});
+ assert.equal(box.__exportGltfLoadingState().pending.length,0);
+ stage.figureObjects.shift();
+ box.__pwClock={controller:{_embedder:{performanceNow:()=>0,setTimeout:()=>assert.fail('layout-only actor must not start a wait')}}};
+ await box.__exportWaitForStageAssets();
+ status={phase:'error',error:Error('bad texture')};
+ assert.equal(box.__exportGltfLoadingState().error,'bad texture');
+});

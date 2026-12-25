@@ -167,16 +167,18 @@ assert.equal(context.__exportTextSettleApplies(null,'same',true),true);
 
 {
   const rendererSource=fs.readFileSync(path.join(root,'src','Renderer.cs'),'utf8');
+  const browserWaitSource=fs.readFileSync(path.join(root,'src','BrowserHost.CharacterWait.cs'),'utf8');
   const domInstall=rendererSource.indexOf('__gpuDomInstall()');
   const prefixRestore=rendererSource.indexOf('globalThis.__exportPrefixRestore=true');
   const beginDialogue=rendererSource.indexOf('__exportBeginDialogueTransition()',prefixRestore);
   const syncScene=rendererSource.indexOf("preview.command.sync-scene",prefixRestore);
-  const restoredDialogue=rendererSource.indexOf('__exportWaitForRestoredDialogue()',syncScene);
+  const restoredDialogue=rendererSource.indexOf('await browser.WaitForRestoredDialogue()',syncScene);
   const diagnostic=rendererSource.indexOf('__exportDialogueDomSnapshot()',restoredDialogue);
   const forceSettle=rendererSource.indexOf('__exportForceTextSettle=true',prefixRestore);
   assert.ok(domInstall>=0&&prefixRestore>=0&&domInstall<prefixRestore,'GPU DOM tracking must exist before prefix restore');
   assert.ok(beginDialogue>prefixRestore&&syncScene>beginDialogue,'prefix restore must arm dialogue mutation tracking before sync-scene');
   assert.ok(restoredDialogue>syncScene&&diagnostic>restoredDialogue&&forceSettle>diagnostic,'prefix restore must require complete current DOM before settling');
+  assert.ok(browserWaitSource.includes('EvalWithCharacterWait("__exportWaitForRestoredDialogue()"'),'native restore must await the browser dialogue check');
   const restoreReadiness=context.__exportWaitForRestoredDialogue.toString();
   assert.ok(restoreReadiness.indexOf('__exportSetDialogueTarget()')<restoreReadiness.indexOf('__exportWaitDialogueDom({allowStable:true})'),'restored dialogue must capture its target before checking complete DOM');
   assert.ok(rendererSource.includes('restore-dialogue.json'),'prefix restore must persist its DOM mismatch diagnostics');
@@ -289,7 +291,7 @@ const holder=(line)=>({command:99,commandRaw:'comment',content:'',args:[],startL
   assert.equal(transform.forwardGroup,1);
   const keepWindow=plan.replayWindows.find(w=>w.command==='setTransform');
   assert.equal(keepWindow.endMs,5000);
-  assert.equal(keepWindow.dormantRestorable,true);
+  assert.equal(keepWindow.rootReplay,true);
   assert.equal(keepWindow.noCut,false);
 }
 
@@ -459,6 +461,7 @@ const holder=(line)=>({command:99,commandRaw:'comment',content:'',args:[],startL
 {
   const renderSource=fs.readFileSync(path.join(root,'browser','render.js'),'utf8');
   const gpuRawSource=fs.readFileSync(path.join(root,'src','GpuRawExport.cs'),'utf8');
+  const browserWaitSource=fs.readFileSync(path.join(root,'src','BrowserHost.CharacterWait.cs'),'utf8');
   const coreSource=fs.readFileSync(path.join(root,'src','Core.cs'),'utf8');
   const jobSource=fs.readFileSync(path.join(root,'src','JobRunner.cs'),'utf8');
   const segmentSource=fs.readFileSync(path.join(root,'src','SegmentPlan.cs'),'utf8');
@@ -496,7 +499,7 @@ const holder=(line)=>({command:99,commandRaw:'comment',content:'',args:[],startL
   assert.ok(segmentSource.includes('Live2DPhysicsWarmupSeconds=3d'),'Live2D physics must use a bounded multi-second warmup instead of whole-lifetime replay');
   assert.ok(segmentSource.includes('live2dActive(cut)?live2dPhysicsWarmupFrames:minReplayWarmupFrames'),'only cuts inside an active Live2D lifetime need the longer physics warmup');
   assert.ok(renderSource.includes('currentApp.render();return value;'),'warmup step must actually render the Pixi stage so Live2D/WMDL advances');
-  assert.ok(gpuRawSource.includes('domOverlay?"__webviewWarmupStep(":"__webviewStep("'),'GPU raw warmup must render the stage when DOM compositing suppresses normal per-step renders');
+  assert.ok(gpuRawSource.includes('browser.StepFrame(frame,domOverlay)')&&browserWaitSource.includes('warmup?"__webviewWarmupStep(":"__webviewStep("'),'GPU raw warmup must render the stage when DOM compositing suppresses normal per-step renders');
   assert.ok(gpuRawSource.includes('"warmupStageRenders",warmupStageRenders'),'GPU raw result must expose warmup stage-render diagnostics');
   assert.ok(renderSource.includes('__gpuDomCapturePlan=()=>'),'DOM compositor must classify refresh scope before capture');
   assert.ok(renderSource.includes('__gpuDomOverlayUpdateBase=async baseData=>'),'DOM compositor must support base-only texture refresh');

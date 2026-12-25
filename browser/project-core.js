@@ -20,8 +20,9 @@
 
  // Source spans follow WebGAL's literal " -" delimiter, not shell quoting.
  function sourceWrite(row,changes,native){
-  const raw=String(row.source||'').replace(/[\r\n]+$/,''),end=raw.search(/(?<!\\);/),limit=end<0?raw.length:end,tokens=[];
-  for(let at=raw.indexOf(' -');at>=0&&at<limit;at=raw.indexOf(' -',at+2))tokens.push({start:at});
+  const raw=String(row.source||'').replace(/[\r\n]+$/,''),payload=root.WebGALProjectEngine?.commandPayload?.(raw),bodyEnd=payload?.end>0?payload.end:0,
+   end=raw.slice(bodyEnd).search(/(?<!\\);/),limit=end<0?raw.length:bodyEnd+end,tokens=[];
+  for(let at=raw.indexOf(' -',bodyEnd);at>=0&&at<limit;at=raw.indexOf(' -',at+2))tokens.push({start:at});
   for(let i=0;i<tokens.length;i++){const token=tokens[i];token.end=tokens[i+1]?.start??limit;const body=raw.slice(token.start+2,token.end),equals=body.indexOf('=');token.key=(equals<0?body:body.slice(0,equals)).trim();while(token.end>token.start&&/\s/.test(raw[token.end-1]))token.end--;}
   const patches=[],updates=changes.args||{},removesArgument=value=>value===false||value===undefined||value===null||value==='';let addition='';
   for(const [key,value]of Object.entries(updates)){
@@ -36,7 +37,7 @@
   if(Object.prototype.hasOwnProperty.call(changes,'content')){
    const colon=raw.indexOf(':'),start=colon>=0&&colon<limit?colon+1:raw.match(/^\uFEFF?[ \t]*/)[0].length;
    let stop=tokens[0]?.start??limit;while(stop>start&&/\s/.test(raw[stop-1]))stop--;
-   patches.push({start,end:stop,text:escapeText(changes.content)});
+   patches.push({start:bodyEnd?payload.start:start,end:bodyEnd||stop,text:escapeText(changes.content)});
   }
   if(addition){let at=limit;while(at>0&&/\s/.test(raw[at-1]))at--;patches.push({start:at,end:at,text:addition+(end<0?';':'')});}
   patches.sort((a,b)=>a.start-b.start||a.end-b.end);for(let i=1;i<patches.length;i++)if(patches[i].start<patches[i-1].end)throw Error('语句修改范围重叠');
@@ -144,14 +145,18 @@
   const issues=[],states=new Map(),declared=new Set(),runs=new Map(),rowDetails=new Map();
   const issue=(row,code,message)=>issues.push({line:row.startLine,rowId:row.id,code,message});
   for(const s of model.statements){
-   if(s.command==='changeFigure'){
+   if(s.command==='changeFigure'&&!s.updateOnly){
     const implicit='fig-'+(positions.find(p=>s.args[p]===true)||'center'),id=String(s.args.id||implicit);
     if(s.content==='none'||s.content===''||s.args.clear===true){states.delete(id);declared.delete(id);runs.delete(id);}else{declared.add(id);const previous=states.get(id),state=previous?.file===s.content?{...previous}:{file:s.content};if(previous?.file!==s.content)runs.delete(id);if(s.args.motion!==undefined)state.motion=String(s.args.motion);if(s.args.expression!==undefined)state.expression=String(s.args.expression);states.set(id,state);}
    }
    if(s.command==='say'){
     const id=String(s.args.figureId||(positions.find(p=>s.args[p]===true)?'fig-'+positions.find(p=>s.args[p]===true):''));
-    if(s.args.figureId&&!declared.has(String(s.args.figureId)))issue(s,'figure-not-seen','本场景此前未见 ID '+s.args.figureId+'，请核对是否由调用场景建立');
-    const state=states.get(id);if(state){rowDetails.set(s.id,{...state});if(state.expression&&state.motion){const old=runs.get(id),n=old?.expression===state.expression&&old?.motion===state.motion?old.count+1:1;runs.set(id,{expression:state.expression,motion:state.motion,count:n});if(n===3)issue(s,'repeated-performance','连续 3 句的表情、动作均相同：'+state.expression+' / '+state.motion);}else runs.delete(id);}
+    const members=root.WebVideoTimelineCore.speakerGroupIds(id);
+    if(s.args.figureId){
+     const speakers=members??[id];
+     if(!speakers.length||!speakers.every(key=>declared.has(key)))issue(s,'figure-not-seen','本场景此前未见 ID '+id+'，请核对是否由调用场景建立');
+    }
+    const state=members?null:states.get(id);if(state){rowDetails.set(s.id,{...state});if(state.expression&&state.motion){const old=runs.get(id),n=old?.expression===state.expression&&old?.motion===state.motion?old.count+1:1;runs.set(id,{expression:state.expression,motion:state.motion,count:n});if(n===3)issue(s,'repeated-performance','连续 3 句的表情、动作均相同：'+state.expression+' / '+state.motion);}else runs.delete(id);}
    }
   }
   const marks=project.markers.filter(mark=>mark.path===model.path);

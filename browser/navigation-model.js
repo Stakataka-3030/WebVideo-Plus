@@ -41,8 +41,11 @@
    if(flags.some(key=>args[key]!==true)||flags.length>1||(own(args,'id')&&args.id!==true&&args.id!==false))return invalid();
    if(hasId||idMode){
     if(flags.length||!hasId||!['string','number'].includes(typeof args.figureId))return invalid();
-    const id=String(args.figureId);if(!id.trim()||id!==id.trim()||!figures.has(id))return invalid();
-    return {label:idLabel(id),invalid:false,type:'id'};
+    const id=String(args.figureId);if(!id.trim()||id!==id.trim())return invalid();
+    const speakers=root.WebVideoTimelineCore.speakerGroupIds(id)??[id];
+    if(!speakers.length)return invalid();
+    if(!speakers.every(key=>figures.has(key)))return invalid();
+    return {label:speakers.map(idLabel).join('+'),invalid:false,type:'id'};
    }
    return {label:flags.length?M.speakerPositions[flags[0]]:'画外音',invalid:false,type:flags.length?'position':'offscreen'};
   };
@@ -85,12 +88,26 @@
    }else if(command==='changeBg'){
     row.kind='section';row.main=true;row.target='bg-main';row.title='切换背景 · '+(content&&content!=='none'?fileName(content):'清除');row.parts=[part(row.title)];section=row.id;row.sectionId=section;if(own(args,'transform'))row.embeddedEffects=effectParts(row,args.transform,null,defaults,effects.get('bg-main')||defaults).parts;effects.set('bg-main',{...defaults,...flatten(parse(args.transform))});
    }else if(command==='changeFigure'){
-    const position=positions.find(p=>args[p]===true)||'center',id=String(args.id??'')||'fig-'+position,gone=!content||content==='none'||args.clear===true;
+    const clear=args.clear===true||(typeof args.clear==='number'&&args.clear!==0)||(typeof args.clear==='string'&&args.clear.trim().toLowerCase()==='true');
+    const position=positions.find(p=>args[p]===true)||'center',id=String(args.id??'')||'fig-'+position,gone=!content||content==='none'||clear;
     let old=figures.get(id);if(!old||old.file!==content)old=[...figures.values()].find(item=>item.file===content&&item.position===position);
     row.target=id;
-    if(gone){row.kind='figure';row.main=true;row.title='人物离场 · '+figureLabel(args,id);row.parts=[part(row.title)];figures.delete(id);effects.delete(id);}
+    if(!content&&root.WebGALProjectEngine?.figureUpdateOnly?.(row.source,sentence.args||[])){row.updateOnly=true;row.kind='event';row.title='立绘调整 · '+figureLabel(args,id);row.parts=[part(row.title)];row.attachRule='figure';}
+    else if(gone){row.kind='figure';row.main=true;row.title='人物离场 · '+figureLabel(args,id);row.parts=[part(row.title)];figures.delete(id);effects.delete(id);}
     else if(!old||old.file!==content){old=null;const priorEffects=effects.get(id)||defaults;const more=moreParts(args,null);figures.set(id,{file:content,position,more:more.state,motion:own(args,'motion')?String(args.motion):old?.motion,expression:own(args,'expression')?String(args.expression):old?.expression});effects.set(id,{...defaults,...flatten(parse(args.transform))});row.kind='figure';row.main=true;row.figureEntering=true;if(own(args,'transform'))row.embeddedEffects=effectParts(row,args.transform,null,defaults,priorEffects).parts;row.title='人物登场 · '+figureLabel(args,id)+' · '+content;row.parts=[part(row.title)];}
     else {const more=moreParts(args,old.more);figures.set(id,{file:content,position,more:more.state,motion:own(args,'motion')?String(args.motion):old?.motion,expression:own(args,'expression')?String(args.expression):old?.expression});row.kind='event';row.title='立绘调整';row.parts=more.parts;row.attachRule='figure';if(!row.parts.length)continue;}
+   }else if(command==='setHandheld'||command==='setWind'){
+    const value=parse(content),config=typeof value==='string'?parse(value):value;
+    row.kind='event';row.main=true;row.special=true;row.title=command==='setWind'?'风场动效':'晃动镜头';
+    row.parts=[part(row.title,[!config||typeof config!=='object'||Array.isArray(config)?'参数 JSON 无效，请在图形编辑器检查':config.enabled===false?'关闭':'启用'])];
+   }else if(command==='setCamera'||command==='setLighting'){
+    const config=parse(content),camera=command==='setCamera';
+    row.kind='event';row.main=true;row.special=true;
+    row.title=camera?'便捷运镜':'灯光 · '+(config?.id||'默认灯组');
+    const items=!config?['参数 JSON 无效，请在图形编辑器检查']:camera
+     ?['范围：'+(config.scope==='stage'?'整个舞台':'对象组合'),'路径：'+(config.points?.length||0)+' 段']
+     :[config.enabled===false?'关闭':'启用','光源：'+(config.lights?.length||0)];
+    row.parts=[part(row.title,items)];
    }else if(command==='playEffect'){
     row.kind='event';row.title='效果声音';row.attachRule='sound';const id=String(args.id??''),old=id?sounds.get(id):null,on=!old?.active;const file=old?.active?old.file:fileName(content);
     if(id){row.parts=[part('效果声音',on?[file,'音量：'+fmt(number(args.volume,100)),'ID：'+idLabel(id),'启用']:[file,'ID：'+idLabel(id),'关闭'])];sounds.set(id,{active:on,file});}else row.parts=[part('效果声音',[fileName(content),'音量：'+fmt(number(args.volume,100))])];

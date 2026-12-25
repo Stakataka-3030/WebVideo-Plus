@@ -32,6 +32,18 @@ public static class ExportDiagnosticsChecks {
   catch(InvalidOperationException error){Check(error.Message=="engine fault","engine error is not hidden by readiness polling");}
   try{await StateWait.Run(ms=>{Thread.Sleep(70);return Task.FromResult(State("prefix",2751,false));},Ready,20);throw new Exception("accepted past deadline");}
   catch(StateWaitTimeoutException){Check(true,"synchronous late completion cannot bypass overall deadline");}
+  watch.Restart();
+  var afterLoad=await StateWait.Run(ms=>{
+   bool loading=watch.ElapsedMilliseconds<200;
+   return Task.FromResult((object)J.O("scene","prefix","sentenceId",2751,"fastPreview",loading));
+  },Ready,100,loadingCharacters:state=>J.B(state,"fastPreview"),resourceMilliseconds:800);
+  Check(Ready(afterLoad)&&watch.ElapsedMilliseconds>=200,"observed character loading uses a separate prefix deadline");
+  try{
+   await StateWait.Run(ms=>Task.FromResult(State("prefix",2751,true)),Ready,1000,loadingCharacters:state=>true,resourceMilliseconds:70);
+   throw new Exception("accepted a permanently loading character");
+  }catch(StateWaitTimeoutException error){
+   Check(error.Message.Contains("glTF")&&J.B(error.LastState,"fastPreview"),"character deadline reports the last pending prefix");
+  }
  }
  static void Put(string file,string text){Files.Atomic(file,text);}
  static Dictionary<string,object> Request(string name){

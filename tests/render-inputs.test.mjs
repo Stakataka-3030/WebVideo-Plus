@@ -31,3 +31,20 @@ test('prefix restoration stops at the last executable statement within its physi
  assert.equal(context.__exportPrefixSentenceTarget({sentenceList:[{isLineBreakHolder:true}]},1),0);
  assert.equal(context.__exportPrefixSentenceTarget({},1),0);
 });
+
+test('lip sampling combines overlapping clips with the same authored target and retains fractional audio timing',()=>{
+ const clips=[
+  {target:'a+b',atMs:0,endMs:60,values:[.2,.2,.2],peak:1},
+  {target:'a+b',atMs:20,endMs:80,values:[.9,.9,.9],peak:1},
+  {target:'a',atMs:20,endMs:40,values:[.7],peak:1}
+ ];
+ const next=sample(clips);
+ const at=t=>Object.fromEntries(Array.from(next(t),lip=>[lip.target,[lip.active,lip.value]]));
+ assert.deepEqual(at(20),{'a+b':[true,.9],a:[true,.7]});
+ assert.deepEqual(at(60),{'a+b':[true,.9],a:[false,0]});
+ assert.deepEqual(at(80),{'a+b':[false,0],a:[false,0]});
+ assert.deepEqual(Array.from(sample(clips)(20),lip=>[lip.target,lip.value]),[['a+b',.9],['a',.7]]);
+ const fractional=sample([{...clips[0],atMs:16.6}]);
+ assert.equal(fractional(16.59)[0].active,false);
+ assert.equal(fractional(1000/60)[0].active,true);
+});

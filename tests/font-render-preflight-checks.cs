@@ -30,7 +30,7 @@ public static class FontPreflightChecks {
  }
  static ProjectAssets NewAssets(string source,bool mygo=false,string[] available=null,string engine=null){
   var adapter=EngineAdapter.Select(J.O("project",project,"settings",J.O("engine","webgal")));
-  if(mygo){var ctor=typeof(EngineAdapter).GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic).Single();adapter=(EngineAdapter)ctor.Invoke(new object[]{"mygo","3.2.1",project,"unused.js","unit-test",false,false,null});}
+  if(mygo){var ctor=typeof(EngineAdapter).GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic).Single();adapter=(EngineAdapter)ctor.Invoke(new object[]{"mygo","3.2.1",project,"unused.js","unit-test",false,null,null});}
   var assets=new ProjectAssets(project,Path.Combine(home,"snapshot-"+Guid.NewGuid().ToString("N")),engine??project,source,null,adapter);
   var libraries=(List<object>)typeof(ProjectAssets).GetField("libraries",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(assets);
   foreach(string name in Both)libraries.Add(J.O("name",name,"found",available!=null&&available.Contains(name)));

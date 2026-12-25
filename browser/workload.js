@@ -1,6 +1,8 @@
 // Data-only scheduling. Files, processes and browser lifecycle are owned by C#.
 globalThis.__buildNativeWorkload=({script,parsed,media,animations,timing,root,project,sceneName,fps,allowDecorativePixiCuts=false,strictSegmentCuts=false})=>{
  const events=[],audio=[],videoCues=[],muteWindows=[],singleLineHints=[],softCutWindows=[],live2dLifetimes=[],exitReplay=[],counts={},visualSources=new Map(),figureIdentities=new Map(),activeLiveLifetimes=new Map(),transitionStates=new Map(),extraAnimations=new Map(),sourceLines=script.split(/\r?\n/);let cursor=0;
+ const supportsFigureVisuals=!!globalThis.BeifengSceneMotionPreview;
+ const loveLive=globalThis.__wgProbe?.adapter?.id==='lovelive';
  const clean=(kind,name)=>String(name||'').replace(new RegExp('^\\.?/?game/'+kind+'/'),'');
  // Match URL basic-parser preprocessing before decoding; preserve encoded/Unicode spaces.
  const physical=name=>decodeURIComponent(String(name||'').replace(/[\u0000-\u0020]+$/,'').replace(/[\t\n\r]/g,'').split(/[?#]/)[0]).replaceAll('\\','/');
@@ -21,6 +23,54 @@ globalThis.__buildNativeWorkload=({script,parsed,media,animations,timing,root,pr
   return {start:Math.max(0,start),end:Math.max(Math.max(0,start),Math.min(sourceLines.length-1,end))};
  };
  const statementSource=(s,index)=>{const r=statementRange(s,index);return sourceLines.slice(r.start,r.end+1).join('\n');};
+ const stampEffectObject=(body,config,atMs)=>{
+  if(!Object.hasOwn(config,'__at'))return body[0]+'"__at":'+atMs+(Object.keys(config).length?',':'')+body.slice(1);
+  // JSON takes the last occurrence of a key. Edit that value in place, including
+  // string or object values, without rewriting any of the other properties.
+  let depth=0,start=1,edit;
+  for(const {0:token,index} of body.matchAll(/"(?:\\[\s\S]|[^"\\])*"|[{}\[\],]/g)){
+   if(token===','||token==='}'){
+    if(depth===1){
+     const field=body.slice(start,index),key=/^(?:\s|\\\n)*("(?:\\[\s\S]|[^"\\])*")(?:\s|\\\n)*:(?:\s|\\\n)*/.exec(field);
+     if(key&&JSON.parse(key[1])==='__at'){
+      const trailing=/(?:\s|\\\n)*$/.exec(field)[0];
+      edit={start:start+key[0].length,end:index-trailing.length};
+     }
+     start=index+1;
+    }
+   }
+   if(token==='{'||token==='[')depth++;
+   if(token==='}'||token===']')depth--;
+  }
+  return edit?body.slice(0,edit.start)+atMs+body.slice(edit.end):body;
+ };
+ const stampStageEffect=(raw,content,atMs)=>{
+  const head=/^\s*(?:setHandheld|setWind)\s*:\s*(?=[{"])/.exec(raw)?.[0];
+  if(!head)return raw;
+  // Keep the original JSON text and sentence suffix. Decode a quoted object
+  // once so both engine handlers receive the phase field on the object itself.
+  const body=raw.slice(head.length),quoted=body[0]==='"';let depth=0;
+  for(const token of body.matchAll(/"(?:\\[\s\S]|[^"\\])*"|[{}]/g)){
+   if(token[0]==='{')depth++;
+   if(token[0]==='}')depth--;
+   if(!quoted&&depth!==0)continue;
+   const end=token.index+token[0].length;
+   try{
+    const parsed=JSON.parse(content),objectText=quoted?parsed.trim():body.slice(0,end);
+    const config=quoted?JSON.parse(objectText):parsed;
+    if(!config||typeof config!=='object'||Array.isArray(config))return raw;
+    return head+stampEffectObject(objectText,config,atMs)+body.slice(end);
+   }catch{return raw;}
+  }
+  return raw;
+ };
+ const stampFigureArgument=(raw,key,before,atMs)=>{
+  const comment=/(?<!\\);/.exec(raw)?.index??raw.length;
+  const statement=raw.slice(0,comment),suffix=raw.slice(comment);
+  const time=new RegExp('((?: |\\n[ \\t]*)-'+key+')(?=[ \\t]*(?:=| -|\\\\?\\n|$))([ \\t]*=[ \\t]*)?(?:(?! -|\\\\?\\n).)*?([ \\t]*)(?= -|\\\\?\\n|$)');
+  if(time.test(statement))return statement.replace(time,(_,name,equals,trailing)=>name+(equals??'=')+atMs+trailing)+suffix;
+  return statement.replace(before,(_,space)=>space+'-'+key+'='+atMs+' -')+suffix;
+ };
  const singleLineHintDuration=(cmd,params,content,raw='')=>{if(cmd!=='choose'||Number(params.defaultChoose)!==1||params.next===true)return 0;const options=String(content||'').split(/(?<!\\)\|/);if(options.length!==1)return 0;const nodes=options[0].split(/(?<!\\):/);if(nodes.length!==2||!/^__wvp_hint_[A-Za-z0-9_]+$/.test(nodes[1].trim()))return 0;const fromArgs=Number(params.wvpHint),match=String(raw||'').match(/(?:^|\s)-wvpHint=([0-9]+(?:\.[0-9]+)?)(?=\s|;|$)/),fromSource=match?Number(match[1]):NaN,ms=Number.isFinite(fromArgs)?fromArgs:fromSource;return Number.isFinite(ms)&&ms>=100&&ms<=60000?ms:1800;};
  const sourceEvents=Array.isArray(timing?.sourceEvents)?timing.sourceEvents:[],performWindows=Array.isArray(timing?.performWindows)?timing.performWindows:[],stageExitWindows=Array.isArray(timing?.stageExitWindows)?timing.stageExitWindows:[];
  const sourceEventByIndex=new Map();for(const e of sourceEvents)if(Number.isInteger(e.index)&&!sourceEventByIndex.has(e.index))sourceEventByIndex.set(e.index,e);
@@ -52,6 +102,9 @@ globalThis.__buildNativeWorkload=({script,parsed,media,animations,timing,root,pr
    if(!Number.isFinite(voiceMs)||voiceMs<=0||voiceInfo.hasAudio===false)throw Error('配音资源未取得有效音频时长（第'+(range.start+1)+'行）：'+params.vocal);
    audio.push({kind:'voice',path:local('vocal',params.vocal),atMs:cursor,endMs:cursor+voiceMs,volume:volume(params.volume,false),loop:false,target:speakerTarget(params)});
    snippet=snippet.replace(/\s+-vocal=[^;]*?(?=\s+-|;|$)/,'');
+   // The parser also exposes a standalone audio filename as the vocal argument.
+   snippet=snippet.replace(/\s+-([^;]*?)(?=\s+-|;|$)/g,(token,arg)=>
+    /.ogg|.mp3|.wav|.opus/i.test(arg.split('=')[0])&&clean('vocal',arg.trim())===clean('vocal',params.vocal)?'':token);
   }
   const namedDuration=cmd==='setAnimation'?ensureAnimation(s.content):0;
   if(['setTransition','changeBg','changeFigure'].includes(cmd)){ensureAnimation(params.enter);ensureAnimation(params.exit);}
@@ -62,9 +115,30 @@ globalThis.__buildNativeWorkload=({script,parsed,media,animations,timing,root,pr
   }
   if(cmd==='wait'){if(!params.next)cursor+=Math.max(0,Number(s.content)||0);continue;}
   let videoDuration=0;
-  if(cmd==='changeBg'||cmd==='changeFigure'){
+  const measured=Number.isFinite(timing?.lineTimes?.[i]),atMs=Math.round(cursor);
+  let clearsFigure=false,visualOnly=false;
+  if(cmd==='changeFigure'){
+   const arg=key=>s.args.find(entry=>entry.key===key)?.value;
+   const walk=arg('walk'),hasColor=arg('hairColor')!=null||arg('irisColor')!=null;
+   const clear=arg('clear');
+   clearsFigure=clear===true||(typeof clear==='number'&&clear!==0)||(typeof clear==='string'&&clear.trim().toLowerCase()==='true')||name==='none';
+   visualOnly=supportsFigureVisuals&&!loveLive&&!s.content&&!clearsFigure&&(walk!=null||hasColor);
+   if(measured&&!clearsFigure&&(visualOnly||s.content)&&(supportsFigureVisuals||loveLive)){
+    if(walk!=null&&walk!=='off'&&walk!=='inherit')snippet=stampFigureArgument(snippet,'walkAt',/(\n[ \t]*| +)-(?=walk\s*=)/,atMs);
+    if(hasColor&&Number(arg('colorDuration'))>0)snippet=stampFigureArgument(snippet,'colorAt',/(\n[ \t]*| +)-(?=colorDuration\s*=)/,atMs);
+    const rawPose=loveLive&&arg('bfxPose');
+    if(rawPose&&rawPose!=='off'){
+     try{
+      const pose=JSON.parse(decodeURIComponent(rawPose));
+      if(Number(pose?.ms)>0)snippet=stampFigureArgument(snippet,'poseAt',/(\n[ \t]*| +)-(?=bfxPose\s*=)/,atMs);
+     }catch{}
+    }
+   }
+  }
+  if(measured&&(cmd==='setHandheld'||cmd==='setWind'))snippet=stampStageEffect(snippet,s.content,atMs);
+  if(cmd==='changeBg'||(cmd==='changeFigure'&&!visualOnly)){
    const position=['left','right','left13','right13','left14','right14'].find(k=>params[k])||'center',target=cmd==='changeBg'?'bg-main':params.id||'fig-'+position,key=cmd+':'+target;
-   const visualName=cmd==='changeFigure'&&params.clear===true?'':name;
+   const visualName=clearsFigure?'':name;
    const oldIdentity=cmd==='changeFigure'?figureIdentities.get(target):null;
    // Match WebGAL's numeric getOverrideBoundsArr / normalizeFigureBounds.
    // Textually different but equal bounds must not create a fresh model epoch.
@@ -81,7 +155,7 @@ globalThis.__buildNativeWorkload=({script,parsed,media,animations,timing,root,pr
    if(changed&&previousPresent){
     const state=transitionStates.get(target)||{},fallback=cmd==='changeBg'?1500:450;
     const exitMs=state.exitName?ensureAnimation(state.exitName):Math.max(0,Number.isFinite(Number(state.exitDuration))?Number(state.exitDuration):fallback);
-    if(exitMs>0)exitReplay.push({startMs:cursor,triggerMs:cursor,endMs:cursor+exitMs,target,command:cmd==='changeBg'?'changeBg-exit':'changeFigure-exit',line:range.start+1,hold:false,dormantRestorable:false,rootReplay:false,noCut:false});
+    if(exitMs>0)exitReplay.push({startMs:cursor,triggerMs:cursor,endMs:cursor+exitMs,target,command:cmd==='changeBg'?'changeBg-exit':'changeFigure-exit',line:range.start+1,rootReplay:false,noCut:false});
    }
    visualSources.set(key,visualName);
    if(cmd==='changeFigure'){
@@ -134,7 +208,7 @@ globalThis.__buildNativeWorkload=({script,parsed,media,animations,timing,root,pr
    plannedDurationMs:Number.isFinite(Number(plannedPerform?.durationMs))?Number(plannedPerform.durationMs):null,
    voiceControlled:cmd==='say'&&!!params.vocal,
    mouthTarget:cmd==='say'?speakerTarget(params):null,
-   loads:['changeBg','changeFigure','playVideo'].includes(cmd)
+   loads:!visualOnly&&['changeBg','changeFigure','playVideo'].includes(cmd)
   });
   if(cmd==='playVideo')events.push({atMs:Math.round(cursor+videoDuration),line:range.start+1,sourceIndex:i,command:'__finishVideo',script:'',loads:false});
   if(hintMs){
@@ -143,7 +217,7 @@ globalThis.__buildNativeWorkload=({script,parsed,media,animations,timing,root,pr
    events.push({atMs:Math.round(end),line:range.start+1,sourceIndex:i,command:'__singleLineEnd',script:'',loads:false});
    cursor=end;continue;
   }
-  if(params.next)continue;
+  if(params.next||visualOnly)continue;
   if(cmd==='say'){
    const text=s.content.replace(/\{[^}]*\}/g,'').trim();
    cursor+=text?Math.max(1600,text.length*1000/22+(params.notend?0:900),voiceMs):350;
@@ -163,7 +237,7 @@ globalThis.__buildNativeWorkload=({script,parsed,media,animations,timing,root,pr
  }
  if(timing?.controlEvents)for(const c of timing.controlEvents){
   const command=c.kind==='settle-nonhold'?'__settleNonHold':c.kind==='next'?'__nativeNext':null;
-  if(command)events.push({atMs:Math.round(c.atMs),line:0,command,script:'',loads:false});
+  if(command)events.push({atMs:Math.round(c.atMs),line:0,command,script:'',loads:false,...c.keepEntries&&{keepEntries:true}});
  }
  const controlOrder=e=>e.command==='__singleLineEnd'?-4:e.command==='__settleNonHold'?-3:e.command==='__nativeNext'?-2:e.command==='__finishVideo'?-1:0;
  events.sort((a,b)=>a.atMs-b.atMs||controlOrder(a)-controlOrder(b));
@@ -174,8 +248,8 @@ globalThis.__buildNativeWorkload=({script,parsed,media,animations,timing,root,pr
   if(lifetime.endMs>lifetime.startMs)live2dLifetimes.push(lifetime);
  }
  live2dLifetimes.sort((a,b)=>a.startMs-b.startMs||String(a.target).localeCompare(String(b.target)));
- const dynamicCommands=new Set(['say','setTransform','setTempAnimation','setAnimation','setComplexAnimation','changeBg','changeFigure','playVideo','intro','pixiPerform']);
- const dormantHoldCommands=new Set(['setTransform','setTempAnimation','setAnimation']);
+ const dynamicCommands=new Set(['say','setTransform','setTempAnimation','setCamera','setLighting','setAnimation','setComplexAnimation','changeBg','changeFigure','playVideo','intro','pixiPerform']);
+ const dormantHoldCommands=new Set(['setTransform','setTempAnimation','setCamera','setAnimation']);
  const decorativePixiNames=new Set(['rain','snow','heavySnow','cherryBlossoms']),relaxedDecorativePixi=[];
  for(const w of performWindows){
   if(w.role==='vocal'||!dynamicCommands.has(w.command))continue;
@@ -188,14 +262,16 @@ globalThis.__buildNativeWorkload=({script,parsed,media,animations,timing,root,pr
   }
   let end;
   if(w.command==='pixiPerform'&&w.hold)end=hasStop?stop:fullDurationMs;
-  else if(w.hold&&dormantHoldCommands.has(w.command)){
+  else if(w.command==='setLighting'&&w.looping)end=hasStop?stop:fullDurationMs;
+  else if(w.hold&&(dormantHoldCommands.has(w.command)||w.command==='setLighting')){
    end=start+duration;
    if(hasStop)end=Math.min(end,stop);
   }else end=hasStop?stop:start+duration;
   end=Math.min(fullDurationMs,end);
+  // setCamera samples elapsed time since its own start, so replaying the move is sufficient.
   // Native transform timelines integrate shared RAF deltas. Rebuild that driver
   // history at a cut inside an animation instead of starting with a new phase.
-  if(Number.isFinite(end)&&end>start+.01)replayWindows.push({startMs:start,endMs:end,command:w.command,line:Number(w.line)+1,hold:!!w.hold,dormantRestorable:!!(w.hold&&dormantHoldCommands.has(w.command)),rootReplay:dormantHoldCommands.has(w.command),noCut:w.command==='pixiPerform'||w.command==='say'});
+  if(Number.isFinite(end)&&end>start+.01)replayWindows.push({startMs:start,endMs:end,command:w.command,line:Number(w.line)+1,rootReplay:w.command!=='setCamera'&&dormantHoldCommands.has(w.command),noCut:w.command==='pixiPerform'||w.command==='say'});
  }
  const resolvedExitReplay=[],usedStageExits=new Set();
  // Only exits within two milliseconds can match. Keep the original array
@@ -229,7 +305,7 @@ globalThis.__buildNativeWorkload=({script,parsed,media,animations,timing,root,pr
  stageExitWindows.forEach((actual,index)=>{
   if(usedStageExits.has(index)||actual.startMs===null||actual.startMs===undefined||!Number.isFinite(Number(actual.startMs)))return;
   const end=actual.stopMs!==null&&actual.stopMs!==undefined&&Number.isFinite(Number(actual.stopMs))?Number(actual.stopMs):fullDurationMs;
-  resolvedExitReplay.push({startMs:Number(actual.startMs),triggerMs:Number(actual.startMs),endMs:end,target:String(actual.target||''),command:'stage-exit',line:0,hold:false,dormantRestorable:false,rootReplay:false,noCut:false});
+  resolvedExitReplay.push({startMs:Number(actual.startMs),triggerMs:Number(actual.startMs),endMs:end,target:String(actual.target||''),command:'stage-exit',line:0,rootReplay:false,noCut:false});
  });
  for(const window of resolvedExitReplay){
   const start=Math.max(0,Number(window.startMs)||0),end=Math.min(fullDurationMs,Number(window.endMs)||0);

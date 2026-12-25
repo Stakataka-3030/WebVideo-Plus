@@ -15,18 +15,20 @@ function webVideoExpressionPreparation(model,native){
    current={...row,command:'changeFigure',source:row.source.replace(/changeFigureDiff(?=\s*:)/,'changeFigure')};
   }
   const a=current.args;
-  if(!uncertain&&current.command==='changeFigure'){
+  if(!uncertain&&current.command==='changeFigure'&&!current.updateOnly){
    const explicit=typeof a.id==='string'||typeof a.id==='number'?String(a.id):'',fallback=positions.find(p=>a[p]===true),id=explicit||'fig-'+(fallback||'center'),gone=!current.content||current.content==='none'||a.clear===true,position=fallback||(gone&&explicit?states.get(id)?.position:null)||'center',record={row:current,position,id,explicit:!!explicit,gone};
    byPosition.set(position,record);if(gone){if(explicit)states.delete(id);else for(const [key,value]of states)if(value.position===position)states.delete(key);}else states.set(id,record);
   }
   if(row.command==='say'){
    if(a.speaker!==undefined&&a.speaker!==null)speaker=String(a.speaker);if(raw?.commandRaw===''||a.clear===true)speaker='';
-   const originalId=typeof a.figureId==='string'||typeof a.figureId==='number'?String(a.figureId):'',narration=!speaker,hasId=!!originalId.trim(),explicitPositions=positions.filter(p=>a[p]===true),usesPosition=!hasId&&a.id!==true&&explicitPositions.length===1,position=explicitPositions[0],target=usesPosition?byPosition.get(position):states.get(originalId);
+   const originalId=typeof a.figureId==='string'||typeof a.figureId==='number'?String(a.figureId):'',narration=!speaker,hasId=!!originalId.trim(),explicitPositions=positions.filter(p=>a[p]===true),usesPosition=!hasId&&a.id!==true&&explicitPositions.length===1,position=explicitPositions[0];
+   const members=T.speakerGroupIds(originalId);
+   const target=usesPosition?byPosition.get(position):members?null:states.get(originalId),knownGroup=!uncertain&&members?.length&&members.every(key=>states.has(key))&&!explicitPositions.length;
    const alive=target&&!target.gone&&states.get(target.id)===target&&(!position||target.position===position),missingTemplateId=!narration&&usesPosition&&alive&&!target.explicit,id=usesPosition&&target?target.id:originalId;
    const valid=!uncertain&&alive&&explicitPositions.length<=1&&(hasId||usesPosition&&target.explicit),eligible=!narration&&!!valid,convertToId=eligible&&usesPosition;if(missingTemplateId)needsIdConversion=true;
-   const intended=hasId||a.id===true||positions.some(p=>a[p]!==undefined&&a[p]!==false);if(!narration&&intended&&!valid&&!missingTemplateId){needsConfiguration=true;if(firstProblemLine===null)firstProblemLine=row.startLine;}
+   const intended=hasId||a.id===true||positions.some(p=>a[p]!==undefined&&a[p]!==false);if(!narration&&intended&&!valid&&!missingTemplateId&&!knownGroup){needsConfiguration=true;if(firstProblemLine===null)firstProblemLine=row.startLine;}
    const fallbackTarget=!uncertain&&!intended&&states.size===1?[...states.values()][0]:null,manualTarget=valid?target:fallbackTarget,manualEligible=!!manualTarget&&explicitPositions.length<=1,alreadyPrepared=manualEligible&&previous?.id===manualTarget.row.id;
-   const reason=uncertain?'条件或交互后的在场角色需确认':narration?(manualEligible?'旁白（解锁非推荐后可选）':'旁白（无法确定目标立绘）'):missingTemplateId?'推荐优先一键id补全':!intended?(manualEligible?'画外音（解锁非推荐后使用唯一在场立绘）':'画外音（无法确定目标立绘）'):!valid?'请先配置角色登场和离场':convertToId?'勾选此项会将此项修改为按id执行':'';
+   const reason=uncertain?'条件或交互后的在场角色需确认':knownGroup?'':narration?(manualEligible?'旁白（解锁非推荐后可选）':'旁白（无法确定目标立绘）'):missingTemplateId?'推荐优先一键id补全':!intended?(manualEligible?'画外音（解锁非推荐后使用唯一在场立绘）':'画外音（无法确定目标立绘）'):!valid?'请先配置角色登场和离场':convertToId?'勾选此项会将此项修改为按id执行':'';
    rows.push({row,speaker,narration,id,eligible,manualEligible,convertToId,missingTemplateId,template:manualEligible?manualTarget.row:null,alreadyPrepared,reason});
   }
   previous=row;

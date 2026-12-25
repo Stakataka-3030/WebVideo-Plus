@@ -13,7 +13,7 @@ public static class ResourceUrlScanChecks {
  static void Put(string root,string relative){Files.Atomic(Path.Combine(root,"game/vocal",relative),"synthetic scanner resource");}
  static EngineAdapter Adapter(string project){
   var ctor=typeof(EngineAdapter).GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic).Single();
-  return (EngineAdapter)ctor.Invoke(new object[]{"webgal","4.6.4",project,"unused.js","unit-test",false,false,null});
+  return (EngineAdapter)ctor.Invoke(new object[]{"webgal","4.6.4",project,"unused.js","unit-test",false,null,null});
  }
  static int MixedReport(string home){
   string project=Path.Combine(home,"mixed"),root=Path.Combine(home,"mixed-snapshot");

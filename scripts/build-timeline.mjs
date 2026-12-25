@@ -15,8 +15,8 @@ const patches=[
   {find:'jsxRuntimeExports.jsx(EditorSideBar,{}),jsxRuntimeExports.jsx(MainArea,{})]',replace:'jsxRuntimeExports.jsx(EditorSideBar,{}),jsxRuntimeExports.jsx(MainArea,{}),jsxRuntimeExports.jsx(WebVideoTimelineHost,{})]'},
   {...textScope,regex:`(?=[\\s\\S]*?reactExports\\.useEffect\\(\\(\\)=>\\(\\)=>(?<flush>${id})\\.flush\\(\\),\\[\\k<flush>\\]\\)[\\s\\S]*?editorLineHolder\\.getScenePosition\\((?<props>${id})\\.targetPath\\))(?<ref>${id})\\.current=(?<editor>${id}),(?<configure>${id})\\(\\k<editor>,(?<monaco>${id})\\),\\k<editor>\\.onDidChangeCursorPosition`,replace:'${ref}.current=${editor},WebVideoPlus.attachMonaco(${editor},${props}.targetPath,()=>${flush}.flush()),${configure}(${editor},${monaco}),${editor}.onDidChangeCursorPosition'},
   {...textScope,regex:`(?<ready>${id})\\.value=!0;const (?<position>${id})=editorLineHolder\\.getScenePosition\\((?<props>${id})\\.targetPath\\);`,replace:'${ready}.value=!0;WebVideoPlus.monacoReady(${props}.targetPath);const ${position}=editorLineHolder.getScenePosition(${props}.targetPath);'},
-  {...rowScope,regex:'children:at\\.title\\(\\)',replace:'children:typeof WebVideoResourceText===\"function\"?jsxRuntimeExports.jsx(WebVideoResourceText,{value:WebVideoSingleLineHint.graphicalTitle(g,at.title())}):WebVideoSingleLineHint.graphicalTitle(g,at.title())'},
-  {...rowScope,regex:'style:\\{padding:"0 6px 0 0"\\},children:st',replace:'style:{padding:"0 6px 0 0"},children:WebVideoSingleLineHint.graphicalLineLabel(g,st)'},
+  {...rowScope,regex:`(?<prefix>SentenceRowContent=[\\s\\S]*?\\{provided:${id},sentence:(?<sentence>${id}),sentenceItem:[\\s\\S]*?className:${id}\\.title,)children:(?<config>${id})\\.title\\(\\)`,replace:'${prefix}children:typeof WebVideoResourceText===\"function\"?jsxRuntimeExports.jsx(WebVideoResourceText,{value:WebVideoSingleLineHint.graphicalTitle(${sentence},${config}.title())}):WebVideoSingleLineHint.graphicalTitle(${sentence},${config}.title())'},
+  {...rowScope,regex:`(?<prefix>SentenceRowContent=[\\s\\S]*?\\{provided:${id},sentence:(?<sentence>${id}),sentenceItem:[\\s\\S]*?style:\\{padding:"0 6px 0 0"\\},)children:(?<line>${id})`,replace:'${prefix}children:WebVideoSingleLineHint.graphicalLineLabel(${sentence},${line})'},
   {...graphicalScope,regex:`(?=[\\s\\S]*?,(?<update>${id})=reactExports\\.useCallback\\((?<newItems>${id})=>\\{${id}\\.current=\\k<newItems>,${id}\\(\\k<newItems>\\)\\},\\[\\]\\))(?=[\\s\\S]*?,(?<factory>${id})=reactExports\\.useCallback\\((?<content>${id})=>\\(\\{id:createId\\(\\),content:\\k<content>,show:!0\\}\\),\\[\\]\\))(?=[\\s\\S]*?const (?<text>${id})=reactExports\\.useMemo\\(\\(\\)=>mergeToString\\()(?=[\\s\\S]*?,(?<rows>${id})=reactExports\\.useMemo\\(\\(\\)=>${id}\\.sentenceList\\.filter\\()(?<prefix>function GraphicalEditor\\([\\s\\S]*?)(?<items>${id})=(?<virtualizer>${id})\\.getVirtualItems\\(\\);reactExports\\.useEffect\\(\\(\\)=>\\{const (?<line>${id})=editorLineHolder\\.getSceneLine\\((?<props>${id})\\.targetPath\\)`,replace:'${prefix}${items}=${virtualizer}.getVirtualItems();reactExports.useEffect(()=>WebVideoPlus.attachGraphical(${props}.targetPath,${text},${rows},${virtualizer},wvpLoaded.current,text=>${update}(splitToArray(text).map(${factory}))),[${props}.targetPath,${text},${rows},${virtualizer},wvpLoaded.current]);reactExports.useEffect(()=>{const ${line}=editorLineHolder.getSceneLine(${props}.targetPath)'},
   {...graphicalScope,regex:`(?<rows>${id})=reactExports\\.useMemo\\(\\(\\)=>(?<parsed>${id})\\.sentenceList\\.filter\\((?<sentence>${id})=>!\\k<sentence>\\.isLineBreakHolder\\),\\[\\k<parsed>\\]\\)`,replace:'${rows}=reactExports.useMemo(()=>WebVideoSingleLineHint.graphicalSentences(${parsed}.sentenceList.filter(${sentence}=>!${sentence}.isLineBreakHolder)),[${parsed}])'},
 ];
@@ -28,14 +28,30 @@ for(const p of patches){
   const matches=base.slice(start,end).match(new RegExp(p.regex,'g'))||[];
   if(matches.length!==1)throw Error('Timeline scoped anchor expected 1 match, got '+matches.length+': '+p.regex);
 }
-const gamePatches=[{find:'children:[jsxRuntimeExports.jsx("div",{children:_e}),jsxRuntimeExports.jsx("div",{children:d})]',replace:'children:[jsxRuntimeExports.jsx("div",{children:_e}),jsxRuntimeExports.jsxs("div",{children:[d,jsxRuntimeExports.jsx(WebVideoPresetRibbonButton,{})]})]'},{...graphicalScope,find:'onChoose:Tt,onOpenChange:Ot=>!Ot&&ot(null)',regex:`(?<choose>onChoose:${id}),onOpenChange:(?<arg>${id})=>!\\k<arg>&&(?<close>${id})\\(null\\)`,replace:'${choose},insertLine:nt?.insertLine,onOpenChange:${arg}=>!${arg}&&${close}(null)'},{find:'pickSentenceType([commandType.bgm,commandType.video,commandType.playEffect])',replace:'pickSentenceType([commandType.video,commandType.playEffect])'},{find:'pickSentenceType([commandType.setTempAnimation,commandType.setTransition])',replace:'[...pickSentenceType([commandType.setTempAnimation,commandType.setTransition]),jsxRuntimeExports.jsx(WebVideoSingleLineHintTopbarButton,{key:"wvp-single-line-hint"})]'}];
+const addTabScope={scopeStart:'function AddSentenceTab(){',scopeEnd:'const backButton='};
+const gamePatches=[
+  {...addTabScope,find:'children:[jsxRuntimeExports.jsx("div",{children:_e}),jsxRuntimeExports.jsx("div",{children:d})]',regex:`(?<prefix>id:"FfZSjF"\\}\\),children:\\[jsxRuntimeExports\\.jsx\\("div",\\{children:${id}\\}\\),)jsxRuntimeExports\\.jsx\\("div",\\{children:(?<row>${id})\\}\\)`,replace:'${prefix}jsxRuntimeExports.jsxs("div",{children:[${row},jsxRuntimeExports.jsx(WebVideoPresetRibbonButton,{})]})'},
+  {...graphicalScope,find:'onChoose:Tt,onOpenChange:Ot=>!Ot&&ot(null)',regex:`(?<choose>onChoose:${id}),onOpenChange:(?<arg>${id})=>!\\k<arg>&&(?<close>${id})\\(null\\)`,replace:'${choose},insertLine:nt?.insertLine,onOpenChange:${arg}=>!${arg}&&${close}(null)'},
+  {...addTabScope,find:'pickSentenceType([commandType.bgm,commandType.video,commandType.playEffect])',regex:`pickSentenceType\\(\\[(?<commands>${id})\\.bgm,\\k<commands>\\.video,\\k<commands>\\.playEffect\\]\\)`,replace:'pickSentenceType([${commands}.video,${commands}.playEffect])'},
+  {...addTabScope,find:'pickSentenceType([commandType.setTempAnimation,commandType.setTransition])',regex:`(?<group>pickSentenceType\\(\\[(?<commands>${id})\\.setTempAnimation,\\k<commands>\\.setTransition\\]\\))`,replace:'[...${group},jsxRuntimeExports.jsx(WebVideoSingleLineHintTopbarButton,{key:"wvp-single-line-hint"})]'}
+];
 const gameStart=base.indexOf('jsxRuntimeExports.jsxs(TabItem,{title:i18n._({id:"Wh0Wxu"})'),gameEnd=base.indexOf(']})}const backButton=',gameStart);
 if(gameStart<0||gameEnd<0)throw Error('Game group boundaries changed');
-gamePatches.push({find:base.slice(gameStart,gameEnd),replace:'jsxRuntimeExports.jsx(WebVideoGameTools,{})'});
+gamePatches.push({...addTabScope,find:base.slice(gameStart,gameEnd),regex:'jsxRuntimeExports\\.jsxs\\(TabItem,\\{title:i18n\\._\\(\\{id:"Wh0Wxu"\\}\\)[\\s\\S]*?(?=\\]\\}\\)\\}$)',replace:'jsxRuntimeExports.jsx(WebVideoGameTools,{})'});
 const addDialogStart=base.indexOf('function AddSentenceDialog(_e){'),addDialogEnd=base.indexOf('function ',addDialogStart+20);
 if(addDialogStart<0||addDialogEnd-addDialogStart>8000)throw Error('Add dialog structure changed');
-gamePatches.push({find:base.slice(addDialogStart,addDialogEnd),replace:'function AddSentenceDialog(_e){return reactExports.createElement(WebVideoAddSentenceDialog,_e);}' });
+gamePatches.push({
+  find:base.slice(addDialogStart,addDialogEnd),
+  scopeStart:'function AddSentenceDialog(',
+  scopeEnd:'function isEscaped(',
+  regex:`^function AddSentenceDialog\\((?<props>${id})\\)\\{[\\s\\S]*\\}$`,
+  replace:'function AddSentenceDialog(${props}){return reactExports.createElement(WebVideoAddSentenceDialog,${props});}'
+});
 for(const patch of gamePatches)if(base.split(patch.find).length!==2)throw Error('Game-tool anchor must be unique: '+patch.find);
+for(const patch of gamePatches){
+  const start=base.indexOf(patch.scopeStart),end=base.indexOf(patch.scopeEnd,start+patch.scopeStart.length);
+  if(start<0||end<0||(base.slice(start,end).match(new RegExp(patch.regex,'g'))||[]).length!==1)throw Error('Game-tool scoped anchor changed: '+patch.regex);
+}
 const mapStart=base.indexOf('gt(i18n._({id:"YjDE9d"})'),mapEnd=base.indexOf(',gt(',mapStart);if(mapStart<0||mapEnd<0)throw Error('Appreciation menu anchor missing');
 const oldAppreciation=base.slice(mapStart,mapEnd),mapPatches=[{find:oldAppreciation,replace:'(_e==="appreciation"?'+oldAppreciation+':gt("角色 ID",jsxRuntimeExports.jsx(WebVideoCharacterMapButton,{})))'},{find:'const gt=(pt,mt,vt=!1)=>_e==="quick"?',replace:'const gt=(pt,mt,vt=!1)=>(_e==="appreciation"&&pt!==i18n._({id:"YjDE9d"}))?null:_e==="quick"?'}];
 for(const patch of mapPatches)if(base.split(patch.find).length!==2)throw Error('Character mapping menu anchor not unique');

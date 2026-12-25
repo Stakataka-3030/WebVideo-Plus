@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const [repo,root]=process.argv.slice(2).map(p=>path.resolve(p));
 const runtime=path.join(root,'runtime'),ai=path.join(runtime,'ai-runtime');fs.mkdirSync(ai,{recursive:true});
-for(const name of ['worker.mjs','novel-prompt.txt','stage-prompt.txt','package.json'])fs.copyFileSync(path.join(repo,'ai-runtime',name),path.join(ai,name));
+for(const name of ['worker.mjs','novel-prompt.txt','stage-prompt.txt','stage-lovelive-prompt.txt','package.json'])fs.copyFileSync(path.join(repo,'ai-runtime',name),path.join(ai,name));
 fs.copyFileSync(process.execPath,path.join(ai,'node.exe'));
 fs.writeFileSync(path.join(ai,'novel-core.mjs'),fs.readFileSync(path.join(repo,'browser/novel-core.js'),'utf8')+'\nexport {WebVideoNovel};');
 const versions=JSON.parse(fs.readFileSync(path.join(repo,'version.json'),'utf8').replace(/^\uFEFF/,''));fs.writeFileSync(path.join(runtime,'product.json'),JSON.stringify({version:versions.productVersion,kernelVersion:versions.kernelVersion}));

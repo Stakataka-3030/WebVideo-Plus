@@ -13,13 +13,14 @@ namespace NativeVideo {
   const string MygoExpressionPlugin="assets/index.es-Zih9sQ-u.js";
   const string BundledWebgalBundle = "assets/index-R1tKotR6.js";
   public readonly string Id, Version, Source, Bundle, SourceKind, FallbackReason;
-  readonly bool externalWebgal, strictMygoHash;
+  readonly bool externalWebgal;
+  readonly string expectedMygoHash;
   public bool IsLoveLive { get { return Id == "lovelive"; } }
   public bool IsMygo { get { return Id == "mygo"; } }
   public bool SupportsMygoFigures { get { return IsMygo || IsLoveLive; } }
   public bool RuntimeParity { get { return externalWebgal||SourceKind=="mygo-project-runtime"; } }
-  EngineAdapter(string id, string version, string source, string bundle, string sourceKind, bool external=false, bool strictMygo=false, string fallbackReason=null) {
-   Id=id; Version=version; Source=source; Bundle=bundle; SourceKind=sourceKind; externalWebgal=external; strictMygoHash=strictMygo; FallbackReason=fallbackReason;
+  EngineAdapter(string id, string version, string source, string bundle, string sourceKind, bool external=false, string expectedMygoHash=null, string fallbackReason=null) {
+   Id=id; Version=version; Source=source; Bundle=bundle; SourceKind=sourceKind; externalWebgal=external; this.expectedMygoHash=expectedMygoHash; FallbackReason=fallbackReason;
   }
   public object Describe() { string hash=Files.Hash(Path.Combine(Source,Bundle)); return J.O("id",Id,"version",Version,"bundle",Bundle,"sourceHash",hash,"canonicalMygo",IsMygo&&hash==MygoHash,"sourceKind",SourceKind,"runtimeParity",RuntimeParity,"fallbackReason",FallbackReason,"adapterVersion",6); }
 
@@ -38,7 +39,7 @@ namespace NativeVideo {
    return full.Substring(prefix.Length).Replace('\\','/');
   }
   static EngineAdapter BundledWebgal() {
-   return new EngineAdapter("webgal","4.6.4",Path.Combine(Files.Root,"runtime/web"),BundledWebgalBundle,"bundled-runtime",false,false);
+   return new EngineAdapter("webgal","4.6.4",Path.Combine(Files.Root,"runtime/web"),BundledWebgalBundle,"bundled-runtime");
   }
   static string InstrumentExternalWebgal(string text) {
    // Copying only the first probe assignment from the bundled build leaves
@@ -65,12 +66,12 @@ namespace NativeVideo {
     string detectedVersion=J.S(metadata,"version");
     string main=MainBundle(root);
     if(main==null||!File.Exists(main)||new FileInfo(main).Length>32L*1024*1024)throw new IOException("缺少可识别的主 bundle");
-    var adapter=new EngineAdapter("mygo",string.IsNullOrWhiteSpace(detectedVersion)?"project":detectedVersion,root,RelativeBundle(root,main),"mygo-project-runtime",false,false);
+    var adapter=new EngineAdapter("mygo",string.IsNullOrWhiteSpace(detectedVersion)?"project":detectedVersion,root,RelativeBundle(root,main),"mygo-project-runtime");
     // Version is advisory for a per-game derivative runtime. Try the game's
     // actual engine first; only the structural patch contract decides whether it
     // is safe enough for offline export.
     // Validate before selection so unsupported project plugins retain the
-    // existing visible fallback to a verified canonical MyGO runtime.
+    // existing visible fallback to a supported MyGO runtime.
     if(!SupportedMygoExpressionPlugin(root))throw new IOException("MyGO Live2D 表情插件缺失或结构不兼容");
     adapter.Patch(File.ReadAllText(main));
     return adapter;
@@ -131,14 +132,28 @@ namespace NativeVideo {
    catch(IOException) { return false; }
   }
   public static bool SupportedMygo(string root) {
+   string hash;
+   return KnownMygoBundle(root,out hash)!=null;
+  }
+  static string KnownMygoBundle(string root,out string hash) {
+   hash=null;
    try {
     var descriptor=Path.Combine(root,"webgal-engine.json");
-    if(!File.Exists(descriptor)||new FileInfo(descriptor).Length>65536)return false;
+    if(!File.Exists(descriptor)||new FileInfo(descriptor).Length>65536)return null;
     var metadata=J.Read(descriptor);
-    if(J.S(metadata,"id")!="webgal-mygo.mygo"||J.S(metadata,"version")!="3.2.1"||J.S(metadata,"webgalVersion")!="4.6.4")return false;
+    if(J.S(metadata,"id")!="webgal-mygo.mygo"||J.S(metadata,"version")!="3.2.1"||J.S(metadata,"webgalVersion")!="4.6.4")return null;
     string bundle=MainBundle(root);
-    return bundle!=null&&File.Exists(bundle)&&new FileInfo(bundle).Length<8*1024*1024&&Files.Hash(bundle)==MygoHash&&SupportedMygoExpressionPlugin(root);
-   } catch { return false; }
+    if(bundle==null||!File.Exists(bundle)||new FileInfo(bundle).Length>=8*1024*1024)return null;
+    string digest=Files.Hash(bundle);
+    if(digest==MygoHash){
+     if(!SupportedMygoExpressionPlugin(root))return null;
+    }else{
+     string reason;
+     if(TryMygoProjectRuntime(root,out reason)==null)return null;
+    }
+    hash=digest;
+    return bundle;
+   } catch { return null; }
   }
   public static string[] MygoSearchRoots(string gamesRoot=null,string terreDir=null,string configRoot=null) {
    var roots=new List<string>();
@@ -185,7 +200,7 @@ namespace NativeVideo {
     var template=TryWebgalRuntime(J.S(request,"engineRoot"),"terre-template",out templateReason);
     if(template!=null)return template;
     string reason=string.Join("；",new[]{projectReason,templateReason}.Where(x=>!string.IsNullOrWhiteSpace(x)));
-    return new EngineAdapter("webgal","4.6.4",Path.Combine(Files.Root,"runtime/web"),BundledWebgalBundle,"bundled-runtime",false,false,string.IsNullOrWhiteSpace(reason)?null:reason);
+    return new EngineAdapter("webgal","4.6.4",Path.Combine(Files.Root,"runtime/web"),BundledWebgalBundle,"bundled-runtime",fallbackReason:string.IsNullOrWhiteSpace(reason)?null:reason);
    }
    if(selected!="mygo")throw new IOException("未知导出引擎");
    string mygoFallbackReason;
@@ -193,9 +208,10 @@ namespace NativeVideo {
    if(projectMygo!=null)return projectMygo;
    string source=J.S(request,"mygoRoot");
    if(string.IsNullOrEmpty(source))source=FindMygo(Path.GetDirectoryName(Files.Full(J.S(request,"project"))));
-   if(source==null||!SupportedMygo(source))throw new IOException("当前游戏的 MyGO 运行时无法直接适配，且未检测到受支持的 MyGO 3.2.1 回退基线。请安装对应专版，或选择原版 WebGAL。");
-   string main=MainBundle(source);
-   return new EngineAdapter("mygo","3.2.1",Files.Full(source),RelativeBundle(source,main),"mygo-derivative-runtime",false,true,mygoFallbackReason);
+   string hash=null;
+   string main=source==null?null:KnownMygoBundle(source,out hash);
+   if(main==null)throw new IOException("当前游戏的 MyGO 运行时无法直接适配，且未检测到受支持的 MyGO 3.2.1 回退基线。请安装对应专版，或选择原版 WebGAL。");
+   return new EngineAdapter("mygo","3.2.1",Files.Full(source),RelativeBundle(source,main),"mygo-derivative-runtime",expectedMygoHash:hash,fallbackReason:mygoFallbackReason);
   }
   static void CopyRuntimeShell(string source,string root) {
    // Engine shell only. Game scenes/assets are rebuilt separately from the project
@@ -215,7 +231,7 @@ namespace NativeVideo {
    if(IsMygo){string html=Path.Combine(root,"index.html");Files.Atomic(html,RepairMygoHtml(File.ReadAllText(html)));}
    string file=Path.Combine(root,Bundle);
    if(!File.Exists(file))throw new IOException("导出运行时缺少主 bundle："+Bundle);
-   if(IsMygo&&strictMygoHash&&Files.Hash(file)!=MygoHash)throw new IOException("MyGO 文件在准备过程中改变，请重新导出");
+   if(expectedMygoHash!=null&&Files.Hash(file)!=expectedMygoHash)throw new IOException("MyGO 文件在准备过程中改变，请重新导出");
    string text=File.ReadAllText(file);
    if(IsLoveLive) {
     LoveLiveResourceTimers.Prepare(root,Bundle,text);
@@ -291,7 +307,8 @@ namespace NativeVideo {
    // to the current-request barrier. Always try the native loader first: SDK
    // parse/setup failures remove their cache task and can be retried normally.
    text=ReplaceOnce(text,"loadExpression(t){return I(this,null,function*(){if(!this.definitions[t])","loadExpression(t){return I(this,null,function*(){if(this.destroyed)return;if(!this.definitions[t])");
-   text=ReplaceOnce(text,"const e=yield this._loadExpression(t);return this.expressions[t]=e,e","let e;try{e=yield this._loadExpression(t)}catch(error){if(this.destroyed)return;throw error}if(this.destroyed)return;if(!e&&this.__webvideoExpressionErrors?.has(t))globalThis.__exportExpressionFailed?.(this,t,this.__webvideoExpressionErrors.get(t));return this.expressions[t]=e,e");
+    const string beifengLoad="const e=yield this._loadExpression(t);return this.destroyed?void 0:(this.expressions[t]=e,e)";
+    text=ReplaceOnce(text,text.Contains(beifengLoad)?beifengLoad:"const e=yield this._loadExpression(t);return this.expressions[t]=e,e","let e;try{e=yield this._loadExpression(t)}catch(error){if(this.destroyed)return;throw error}if(this.destroyed)return;if(!e&&this.__webvideoExpressionErrors?.has(t))globalThis.__exportExpressionFailed?.(this,t,this.__webvideoExpressionErrors.get(t));return this.expressions[t]=e,e");
    text=ReplaceOnce(text,"setRandomExpression(){return I(this,null,function*(){if(this.definitions.length)","setRandomExpression(){return I(this,null,function*(){if(this.destroyed)return!1;if(this.definitions.length)");
    // A request generation also handles A -> B -> A and returning to the current
    // expression while an older, different expression is still loading.
@@ -300,7 +317,11 @@ namespace NativeVideo {
    // Cached loader promises can resolve successfully after destroy, without an
    // XHR abort. Do not create SDK expressions or emit a false success then.
    text=ReplaceOnce(text,@"static loadExpression(s,t){var e;const i=r=>s.emit(""expressionLoadError"",t,r);",@"static loadExpression(s,t){if(s.destroyed)return Promise.resolve(void 0);var e;const i=r=>{if(!s.destroyed){(s.__webvideoExpressionErrors??=new Map).set(t,r);globalThis.__exportExpressionFailed?.(s,t,r);s.emit(""expressionLoadError"",t,r)}};");
-   text=ReplaceOnce(text,@"const l=L.expressionTasksMap.get(s);l&&delete l[t];const h=s.createExpression(o,r);return s.emit(""expressionLoaded"",t,h),h",@"const l=L.expressionTasksMap.get(s);l&&delete l[t];if(s.destroyed)return;const h=s.createExpression(o,r);if(s.destroyed)return;s.__webvideoExpressionErrors?.delete(t);return s.emit(""expressionLoaded"",t,h),h");
+    const string emptyFace="h.__bftEmptyFace=!(o.params?.length||o.Parameters?.length);";
+    const string expressionCreated=@"return s.emit(""expressionLoaded"",t,h),h";
+    string metadata=text.Contains(emptyFace+expressionCreated)?emptyFace:"";
+    const string expressionCreate="const l=L.expressionTasksMap.get(s);l&&delete l[t];const h=s.createExpression(o,r);";
+    text=ReplaceOnce(text,expressionCreate+metadata+expressionCreated,"const l=L.expressionTasksMap.get(s);l&&delete l[t];if(s.destroyed)return;const h=s.createExpression(o,r);if(s.destroyed)return;s.__webvideoExpressionErrors?.delete(t);"+metadata+expressionCreated);
    text=ReplaceOnce(text,".catch(o=>{C.warn(s.tag,`Failed to load expression:",".catch(o=>{if(s.destroyed)return;C.warn(s.tag,`Failed to load expression:");
    text=ReplaceOnce(text,"catch(r){C.warn(s.tag,`Failed to load expression at", "catch(r){if(s.destroyed)return Promise.resolve(void 0);C.warn(s.tag,`Failed to load expression at");
    string manager="Ot";
@@ -333,8 +354,12 @@ namespace NativeVideo {
    int a=text.IndexOf(start,StringComparison.Ordinal),b=a<0?-1:text.IndexOf(end,a+start.Length,StringComparison.Ordinal);
    if(a<0||b<0)throw new IOException("MyGO 素材接口不匹配："+start);
    string part=text.Substring(a,b-a);
-   part=ReplaceOnce(part,"setTimeout(","queueMicrotask(");
-   part=ReplaceOnce(part,"},0)","})");
+   const string deferredMount=":setTimeout(mount,0)};this.cacheGC()";
+   if(part.Contains(deferredMount))part=ReplaceOnce(part,deferredMount,":queueMicrotask(mount)};this.cacheGC()");
+   else {
+    part=ReplaceOnce(part,"setTimeout(","queueMicrotask(");
+    part=ReplaceOnce(part,"},0)","})");
+   }
    return text.Substring(0,a)+part+text.Substring(b);
   }
   public string Patch(string text) {
@@ -353,7 +378,10 @@ namespace NativeVideo {
   string PatchLegacyHostBindings(string text) {
    string core=IsMygo?"R":"I", observe=IsMygo?"OP":"bP", next=IsMygo?"vp":"dp", autoCallback=IsMygo?"dTe":"JAe";
    text=ReplaceOnce(text,observe+"=e=>{var n;",observe+"=e=>{globalThis.__nativeObserve?.(e);var n;");
-   text=ReplaceOnce(text,next+"=()=>{"+core+".events.userInteractNext.emit()",next+"=()=>{if(globalThis.__nativeBeforeNext?.()===false)return;"+core+".events.userInteractNext.emit()");
+   string nextStart=next+"=()=>{",emitNext=core+".events.userInteractNext.emit()";
+   const string pendingCutGuard="if(ordinaryCutPending)return;";
+   if(IsMygo&&text.Contains(nextStart+pendingCutGuard+emitNext))emitNext=pendingCutGuard+emitNext;
+   text=ReplaceOnce(text,nextStart+emitNext,nextStart+"if(globalThis.__nativeBeforeNext?.()===false)return;"+emitNext);
    text=ReplaceOnce(text,core+".gameplay.autoTimeout=setTimeout("+autoCallback+",t)",core+".gameplay.autoTimeout=(globalThis.__nativeScheduleAuto??setTimeout)("+autoCallback+",t)");
    if(IsMygo) {
     // This is an unused placeholder, not a real polling task. A zero-period
@@ -368,6 +396,21 @@ namespace NativeVideo {
     text=Deferral(text,"addVideoBg(","addFigure(");
     text=Deferral(text,"addFigure(","async addJsonlFigure(");
     text=Deferral(text,"addVideoFigure(","addWmdlFigure(");
+    // The Beifeng build replaces the SDK expression selector on each model.
+    const string instanceSelector="em.setExpression = async function (name) {";
+    if(text.Contains(instanceSelector)) {
+     text=ReplaceOnce(text,instanceSelector,"const selectExportExpression = async function (name) {");
+     const string nextMethod="// A late motion start may reset an expression selected after its request.";
+     text=ReplaceOnce(text,nextMethod,
+      "em.setExpression = function (name) {\n"+
+      "  const start = () => selectExportExpression.call(this, name);\n"+
+      "  if (this.destroyed) return start();\n"+
+      "  const index = name === '' ? -1 : typeof name === 'number' ? name : this.getExpressionIndex(name);\n"+
+      "  this.__webvideoExpressionIndex = index;\n"+
+      "  this.__webvideoExpressionGeneration = (this.__webvideoExpressionGeneration || 0) + 1;\n"+
+      "  return globalThis.__exportTrackExpression ? globalThis.__exportTrackExpression(this, index, start) : start();\n"+
+      "};\n"+nextMethod);
+    }
     text+="\n;globalThis.__wgProbe={core:R,store:Ie,stageManager:Z,parseScene:Ao,nativeAuto:yP,nativeStopAuto:$_,nativeNext:vp,compileText:Ds,textDelay:CP,textAnimation:PP};\n";
    } else text+="\nObject.assign(globalThis.__wgProbe,{nativeAuto:G$,nativeStopAuto:D_,nativeNext:dp,compileText:Os,textDelay:_P,textAnimation:xP});\n";
    text+="\nglobalThis.__wgProbe.adapter="+J.Text(J.O("id",Id,"version",Version))+ ";globalThis.__nativeAdapterInstalled=true;\n";

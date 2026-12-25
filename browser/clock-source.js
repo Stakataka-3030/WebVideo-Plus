@@ -294,7 +294,15 @@ var ClockController = class {
       await new Promise((f) => this._embedder.setTimeout(f));
       return { timerFound: true, error };
     } finally {
-      this._duringTick = false;
+      // Keep asynchronous stage commits inside their triggering timer so
+      // nested zero-delay timers follow the same rules as synchronous commits.
+      try {
+        if (globalThis.__nativePlanning && globalThis.__wgProbe?.adapter?.id === "lovelive" &&
+            globalThis.__wgProbe.getCharacterLoadingStatus().phase === "loading")
+          await globalThis.__exportWaitForGltf({commitOnly: true});
+      } finally {
+        this._duringTick = false;
+      }
     }
   }
   getTimeToNextFrame() {

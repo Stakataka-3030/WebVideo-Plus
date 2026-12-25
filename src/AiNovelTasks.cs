@@ -40,11 +40,15 @@ namespace NativeVideo {
         request["knownSpeakers"]=J.Get(input,"knownSpeakers");
         request["project"]=J.S(input,"project");
         request["gamesRoot"]=Files.Full(gamesRoot);
+        bool loveLive=EngineAdapter.IsLoveLiveProject(StageProjectRoot(gamesRoot,J.S(request,"project")));
+        if(loveLive)request["loveLive"]=true;
         request["maxActors"]=J.B(input,"allowTwo")?2:1;
         request["characterMap"]=new CharacterMapStore(Path.GetDirectoryName(folder)).Read();
         if(J.B(J.Get(request,"characterMap"),"fatal"))throw new IOException("角色对应表不可用。");
         string runtime=Path.Combine(Files.Root,"ai-runtime");
-        request["promptSignature"]=Files.HashText(File.ReadAllText(Path.Combine(runtime,"novel-prompt.txt"))+File.ReadAllText(Path.Combine(runtime,"stage-prompt.txt"))+File.ReadAllText(Path.Combine(runtime,"worker.mjs")));
+        var stagePrompt=File.ReadAllText(Path.Combine(runtime,"stage-prompt.txt"));
+        if(loveLive)stagePrompt+="\n"+File.ReadAllText(Path.Combine(runtime,"stage-lovelive-prompt.txt"));
+        request["promptSignature"]=Files.HashText(File.ReadAllText(Path.Combine(runtime,"novel-prompt.txt"))+stagePrompt+File.ReadAllText(Path.Combine(runtime,"worker.mjs")));
         string signature=Files.HashText(J.Text(request)),id=null;
         Directory.CreateDirectory(NovelRoot);
         if(!J.B(input,"fromScratch"))foreach(string dir in Directory.GetDirectories(NovelRoot).OrderByDescending(p=>Directory.GetLastWriteTimeUtc(p))){
@@ -87,7 +91,7 @@ namespace NativeVideo {
               state["phase"]="扫描全部相关素材";
               SaveNovelState(taskId,state);
             }
-            var assets=J.Get(request,"stageAssets")??CollectStageAssets(gamesRoot,J.S(request,"project"),J.Get(result,"cast"),J.Get(request,"characterMap"));
+            var assets=J.Get(request,"stageAssets")??CollectStageAssets(gamesRoot,J.S(request,"project"),J.Get(result,"cast"),J.Get(request,"characterMap"),J.B(request,"loveLive"));
             request["segments"]=J.Get(result,"segments");
             request["stageAssets"]=assets;
             J.Write(Path.Combine(NovelDir(taskId),"request.json"),request);

@@ -22,6 +22,45 @@ function fixture(){
  const schedule=(delay,func)=>clock.addTimer({type:'Timeout',delay,func});
  return {ctx,clock,manager,stage,start,schedule,timers,watchdogs};
 }
+test('LoveLive planning commits a loading group at its trigger time, including the last timer in a tick',async()=>{
+ for(const offset of [28,50,95]){
+  const f=fixture(),seen=[];
+  let phase='idle';
+  f.ctx.__nativePlanning=true;
+  Object.assign(f.ctx.__wgProbe,{adapter:{id:'lovelive'},getCharacterLoadingStatus:()=>({phase})});
+  f.schedule(offset,()=>{
+   phase='loading';
+   setImmediate(()=>{
+    phase='idle';
+    seen.push(f.clock.performanceNow());
+    f.schedule(0,()=>seen.push(f.clock.performanceNow()));
+   });
+  });
+  if(offset===50)f.schedule(60,()=>seen.push(f.clock.performanceNow()));
+  await f.clock.runFor(100);
+  assert.deepEqual(seen,offset===50?[50,51,60]:[offset,offset+1]);
+  assert.equal(f.clock.performanceNow(),100);
+ }
+});
+test('the commit wait only applies to LoveLive planning',async()=>{
+ for(const [adapter,planning] of [['lovelive',false],['mygo',true],['webgal',true]]){
+  const f=fixture();
+  f.ctx.__nativePlanning=planning;
+  Object.assign(f.ctx.__wgProbe,{adapter:{id:adapter},getCharacterLoadingStatus:()=>assert.fail('unexpected stage check')});
+  f.schedule(50,()=>{});
+  await f.clock.runFor(100);
+  assert.equal(f.clock.performanceNow(),100);
+ }
+});
+test('a failed stage commit stops planning without advancing past the command',async()=>{
+ const f=fixture();
+ let phase='idle';
+ f.ctx.__nativePlanning=true;
+ Object.assign(f.ctx.__wgProbe,{adapter:{id:'lovelive'},getCharacterLoadingStatus:()=>({phase,error:'bad motion'})});
+ f.schedule(50,()=>{phase='loading';setImmediate(()=>{phase='error';});});
+ await assert.rejects(f.clock.runFor(100),/bad motion/);
+ assert.equal(f.clock.performanceNow(),50);
+});
 test('one runFor waits for requested expression before a later exit callback',async()=>{
  const f=fixture(),d=deferred(),seen=[];
  f.schedule(10,()=>{seen.push(['request',f.clock.performanceNow()]);f.start(d.promise.then(()=>seen.push(['applied',f.clock.performanceNow()])));});

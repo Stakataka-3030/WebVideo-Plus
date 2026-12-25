@@ -34,10 +34,25 @@
   const items=model.statements.map(row=>{const raw=rawByLine.get(row.startLine-1),a=row.args,pos=positions.find(p=>a[p]===true)||'center';if(row.command==='say'){if(own(a,'speaker'))speaker=String(a.speaker??'');if(raw?.commandRaw===''||a.clear===true)speaker='';}const gone=row.command==='changeFigure'&&(!row.content||row.content==='none'||a.clear===true),existing=str(a.id),match=row.command==='changeFigure'&&!gone?matchPath(row.content):null;return {row,pos,gone,existing,hasExisting:own(a,'id')&&a.id!==false&&a.id!=='',actor:match?.id||knownIds.get(fold(existing))||null,ambiguous:match?.ambiguous,speaker:row.command==='say'?speaker:'',sayActor:row.command==='say'?table.get(fold(speaker)):null};});
   const stage=new Map(),renamed=new Map();let order=0;const liveAt=pos=>[...stage.values()].filter(v=>v.pos===pos).sort((a,b)=>a.order-b.order),lookup=id=>stage.get(renamed.get(id)||id);
   const expectedId=item=>inside(item.row)&&item.actor&&(!item.hasExisting||options.overwrite)?item.actor:item.existing||'fig-'+item.pos;
+  // Use the same chronological rename/slot resolution for native arguments and
+  // schema-owned JSON references. Never infer an actor from arbitrary strings.
+  function resolveTarget(target,index){
+   if(typeof target!=='string'||!target)return [];
+   const slot=target.startsWith('fig-')&&positions.includes(target.slice(4))?target.slice(4):null;let targets=[];
+   if(slot){targets=liveAt(slot).map(v=>v.id);if(!targets.length){for(let n=index+1;n<items.length&&items[n].row.groupId===items[index].row.groupId;n++){const future=items[n];if(future.row.command==='changeFigure'&&!future.gone&&!future.row.updateOnly&&future.pos===slot)targets.push(expectedId(future));}}}
+   else if(renamed.has(target))targets=[renamed.get(target)];else{for(let n=index+1;n<items.length&&items[n].row.groupId===items[index].row.groupId;n++){const future=items[n];if(future.row.command==='changeFigure'&&!future.gone&&!future.row.updateOnly&&future.existing===target){targets=[expectedId(future)];break;}}}
+   return [...new Set(targets)];
+  }
   function write(row,variants){if(!inside(row)||!variants.length)return;const eol=model.source.includes('\r\n')?'\r\n':'\n';let text=variants.map((value,i)=>{const {__content,...args}=value;return norm(native.write(row,{...(typeof __content==='string'?{content:__content}:{}),args:{...args,...(i<variants.length-1?{next:true}:{})}})).trimEnd();}).join('\n');if(/\n$/.test(row.source))text+='\n';text=text.replace(/\n/g,eol);if(text!==model.source.slice(row.startOffset,row.endOffset))patches.push({startOffset:row.startOffset,endOffset:row.endOffset,before:row.source,after:text,line:row.startLine});}
   let uncertain=false;for(let index=0;index<items.length;index++){
    const item=items[index],{row,pos,existing}=item,a=row.args;if(root.WebVideoTimelineCore.stateBarrier(row))uncertain=true;if(uncertain){if(row.command!=='comment')warn(row,'条件或交互后的角色状态需确认，保持原样。');continue;}
    if(row.command==='changeFigure'){
+    if(row.updateOnly){
+     const targets=resolveTarget(existing||'fig-'+pos,index);
+     if(targets.length===1&&targets[0]!==existing){write(row,[{id:targets[0]}]);stats.figures++;}
+     else if(targets.length>1)warn(row,'立绘位置对应多个角色，未自动选择人物。');
+     continue;
+    }
     if(item.gone){let victims=existing?[lookup(existing)].filter(Boolean):liveAt(pos);if(!victims.length){warn(row,'没有找到对应的在场角色，离场语句保持原样。');continue;}
      if(inside(row)&&(!item.hasExisting||options.overwrite)){
       write(row,victims.map(v=>({id:v.custom?v.id:false})));stats.figures++;stats.exitRows+=Math.max(0,victims.length-1);
@@ -72,11 +87,9 @@
     if(!options.ignorePresence){if(!candidates.length){warn(row,'角色不在场，对话保持原样。');continue;}if(candidates.length>1){warn(row,'有多套在场立绘匹配该角色，请指定对话关联的立绘。');continue;}const present=candidates[0];if(!present.custom){warn(row,'在场立绘路径未能匹配角色 ID，对话保持原样。');continue;}id=present.id;}
     const args={figureId:id,id:true};for(const p of positions)args[p]=false;write(row,[args]);stats.dialogues++;continue;
    }
-   if(!inside(row)||!str(a.target))continue;
-   const target=str(a.target),slot=target.startsWith('fig-')&&positions.includes(target.slice(4))?target.slice(4):null;let targets=[];
-   if(slot){targets=liveAt(slot).map(v=>v.id);if(!targets.length){for(let n=index+1;n<items.length&&items[n].row.groupId===row.groupId;n++){const future=items[n];if(future.row.command==='changeFigure'&&!future.gone&&future.pos===slot)targets.push(expectedId(future));}}}
-   else if(renamed.has(target))targets=[renamed.get(target)];else{for(let n=index+1;n<items.length&&items[n].row.groupId===row.groupId;n++){const future=items[n];if(future.row.command==='changeFigure'&&!future.gone&&future.existing===target){targets=[expectedId(future)];break;}}}
-   targets=[...new Set(targets)];if(targets.length&&(targets.length>1||targets[0]!==target)){write(row,targets.map(id=>({target:id})));stats.effects++;}
+   if(!inside(row))continue;
+   const content=root.WebGALProjectEngine?.rewriteFigureReferences?.(row,id=>resolveTarget(id,index),message=>warn(row,message))??null,target=str(a.target),targets=target?resolveTarget(target,index):[],targetChanged=targets.length&&(targets.length>1||targets[0]!==target);
+   if(content!==null||targetChanged){write(row,(targetChanged?targets:[null]).map(id=>({...content!==null?{__content:content}:{},...id!==null?{target:id}:{}})));stats.effects++;}
   }
   patches.sort((a,b)=>a.startOffset-b.startOffset);for(let n=1;n<patches.length;n++)if(patches[n].startOffset<patches[n-1].endOffset)throw Error('语句改写发生重叠，未修改剧本。');
   let after=model.source;for(const patch of [...patches].reverse())after=after.slice(0,patch.startOffset)+patch.after+after.slice(patch.endOffset);native.parse(after);

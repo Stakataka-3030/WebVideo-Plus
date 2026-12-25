@@ -765,7 +765,7 @@ globalThis.__installNativeRendering=({events,envelopes,fps,firstSimulationFrame=
     // owner perform's stopFunction instead, which prevents stale text-settle leakage.
     if(e.command==='__settleText')return;
     if(e.command==='__settleNonHold'){
-      if(pc.hasUnsettledNonHoldPerform())pc.settleNonHoldPerforms(false);
+      if(pc.hasUnsettledNonHoldPerform())pc.settleNonHoldPerforms(false,e.keepEntries===true);
       return;
     }
     if(e.command==='__nativeNext'){

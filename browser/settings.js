@@ -1,11 +1,12 @@
 // GUI visibility changes can asynchronously reload saved engine options.
-// Pin only the export's two timing controls; leave other engine data intact.
+// Pin export-controlled engine options across storage reloads.
 // Capture options are scoped to this export, outside the engine option store.
 globalThis.__lockExportSettings=options=>{
  globalThis.__exportSettingsLock?.dispose();
  globalThis.__exportCaptureSettings=Object.freeze({preciseTextboxLoopAnimations:options.preciseTextboxLoopAnimations===true});
  const store=__wgProbe.store;
  const fixed={textSpeed:Number(options.textSpeed),autoSpeed:Number(options.autoSpeed)};
+ if(__wgProbe.adapter?.id==='lovelive'&&!globalThis.__nativePlanning)fixed.meshClothEnabled=options.meshClothEnabled!==false;
  let applying=false;
  const restore=()=>{
   if(applying)return;

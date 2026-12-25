@@ -18,6 +18,8 @@ globalThis.__exportFindChainedWaitIndex=(sentences,index)=>{
   return -1;
 };
 globalThis.__createNativeTimeline=async({script,policy})=>{
+  const previousRaster=globalThis.__WEBVIDEO_SKIP_LIGHT_RASTER__;globalThis.__WEBVIDEO_SKIP_LIGHT_RASTER__=!policy.renderDuringPlan;
+  try{
   await __reportNativePlan({phase:"initializing",checkpoint:"timeline-entry"});
   const w=__wgProbe,core=w.core,pc=core.gameplay.performController,clock=__pwClock.controller,embed=clock._embedder,nativeTimer=embed.setTimeout.bind(embed);
   embed.setTimeout=(fn,delay)=>delay===undefined?(queueMicrotask(fn),()=>{}):nativeTimer(fn,delay);
@@ -157,7 +159,7 @@ globalThis.__createNativeTimeline=async({script,policy})=>{
   // it settles every active non-hold perform before forwarding. Record that boundary explicitly.
   const settleNonHold=pc.settleNonHoldPerforms;
   pc.settleNonHoldPerforms=function(goNextWhenOver=true,...rest){
-    if(goNextWhenOver===false&&origin!==null&&!done)controlEvents.push({atMs:nowMs(),kind:'settle-nonhold',line:lastLine});
+    if(goNextWhenOver===false&&origin!==null&&!done)controlEvents.push({atMs:nowMs(),kind:'settle-nonhold',line:lastLine,...rest[0]===true&&{keepEntries:true}});
     return settleNonHold.call(this,goNextWhenOver,...rest);
   };
 
@@ -167,7 +169,7 @@ globalThis.__createNativeTimeline=async({script,policy})=>{
   // WebGAL when a preceding -notend/-next say overlaps the wait, and that retry can later
   // settle the following dialogue. -nobreak already supplies native blockingNext semantics.
   const arrange=pc.arrangeNewPerform;
-  const trackedPerformCommands=new Set(['say','setTransform','setTempAnimation','setAnimation','setComplexAnimation','changeBg','changeFigure','playVideo','intro','pixiPerform']);
+  const trackedPerformCommands=new Set(['say','setTransform','setTempAnimation','setCamera','setLighting','setAnimation','setComplexAnimation','changeBg','changeFigure','playVideo','intro','pixiPerform']);
   pc.arrangeNewPerform=function(perform,s,...rest){
     const params=Object.fromEntries(s.args.map(a=>[a.key,a.value]));
     const command=s.command===0?'say':s.commandRaw;
@@ -201,6 +203,14 @@ globalThis.__createNativeTimeline=async({script,policy})=>{
       startMs:null,
       stopMs:null
     };
+    if(command==='setLighting'){
+      try{
+        let lighting=JSON.parse(s.content);
+        if(typeof lighting==='string')lighting=JSON.parse(lighting);
+        item.looping=lighting?.enabled!==false&&['loop','pingpong'].includes(lighting?.animation?.mode)
+          &&lighting.animation.frames?.length>=2;
+      }catch{}
+    }
     const start=perform.startFunction,stop=perform.stopFunction;
     perform.startFunction=()=>{if(item.startMs===null)item.startMs=nowMs();return start?.();};
     perform.stopFunction=()=>{if(item.stopMs===null)item.stopMs=nowMs();return stop?.();};
@@ -246,4 +256,5 @@ globalThis.__createNativeTimeline=async({script,policy})=>{
   yieldChannel.port2.close();
   if(!done)throw new Error('播放时序规划超时，场景可能含等待交互的指令');
   return {...(policy.captureDialogue?{dialogueSchemaVersion:1}:{}),events,elastic,controlEvents,performWindows,stageExitWindows,domWorkload,blockedPrematureAutoNext,visualNotendWaitFloors,durationMs:origin===null?0:finishedAt-origin,options:w.store.getState().userData.optionData};
+  }finally{globalThis.__WEBVIDEO_SKIP_LIGHT_RASTER__=previousRaster;}
 };
